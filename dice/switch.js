@@ -90,6 +90,7 @@
     const [visit] = performance.getEntriesByType('navigation');
     if (document.referrer.split(/[?#]/)[0] !== root || window.location.hash || (visit && visit.type !== 'navigate')
       || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.documentElement.classList.add('from-die'); // Shoal and Night then start at the moment in their picture
     const style = STYLES.find(({ id }) => id === here);
     const cover = new Image();
     cover.className = 'style-opening';
@@ -112,6 +113,7 @@
         resolve();
       }
       watcher.observe(page, { attributes: true, attributeFilter: ['class'] });
+      setTimeout(resolve, 4000); // whatever went wrong, show the page
       check();
     });
     Promise.all([ready, shown]).then(awake).then(() => setTimeout(() => {

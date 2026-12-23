@@ -21,12 +21,14 @@
   const root = document.documentElement;
   if (!gl) {
     root.classList.add('no-shoal');
+    root.classList.remove('waking');
     return;
   }
 
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const TAU = Math.PI * 2;
   const HOLD_MS = 2900; // how long a stage's shape shows before it opens onto the footage
+  const HEAD_START_MS = 600; // how far in the die's picture is (dice/shoal-*.webp)
   const SWITCH_MS = 140; // a place must stay nearest this long, so a fast scroll skips it
   const POINTER_REACH = 120;
   const FRAME_BAND = 34; // px the ring of fish around footage thins out over
@@ -51,7 +53,7 @@
   let ring = false; // circling footage rather than holding a shape
   let candidate = null, candidateAt = 0, arrivedAt = 0;
   let fishSize = 11, homeX = 0, homeY = 0, leaderSize = 30;
-  let lastScroll = window.scrollY, last = 0, rafId = 0;
+  let lastScroll = window.scrollY, last = 0, rafId = 0, frames = 0;
   const pointer = { x: 0, y: 0, active: false, at: -1e9 };
   let splash = null; // a click or tap: everything nearby bolts
 
@@ -468,6 +470,16 @@
 
     step(dt, now);
     draw(now);
+    if (++frames === 2) root.classList.remove('waking');
+  }
+
+  // Arriving through the die, the fish are already on their way in, as in its picture.
+  function headStart(now) {
+    anchor = candidate = nearestAnchor();
+    arrivedAt = now;
+    form(anchor);
+    for (let i = 0; i < TOTAL; i++) wake[i] -= HEAD_START_MS / 1000;
+    for (let ms = HEAD_START_MS; ms > 0; ms -= 25) step(0.025, now - ms);
   }
 
   /* ---------- Drawing ---------- */
@@ -584,9 +596,11 @@
     const run = !document.hidden && !document.body.classList.contains('detail-open');
     if (still) {
       if (run) drawStill();
+      root.classList.remove('waking');
     } else if (run && !rafId) {
       last = performance.now();
       lastScroll = window.scrollY;
+      if (!anchor && root.classList.contains('from-die')) headStart(last);
       rafId = requestAnimationFrame(frame);
     } else if (!run && rafId) {
       cancelAnimationFrame(rafId);

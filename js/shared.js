@@ -48,7 +48,10 @@ window.Portfolio = (function () {
   // looks again, for when what is allowed changes.
   function playInView(videos, { allowed = () => true, ...options } = {}) {
     if (reducedMotion) {
-      videos.forEach((video) => { video.controls = true; });
+      videos.forEach((video) => {
+        video.controls = true;
+        if (!video.poster) video.preload = 'metadata'; // something to look at before it is played
+      });
       return () => {};
     }
     const onScreen = new Set();
@@ -58,7 +61,10 @@ window.Portfolio = (function () {
       else if (video.paused) video.play().catch(() => {});
     });
     const observer = new IntersectionObserver((entries) => {
-      entries.forEach(({ target, isIntersecting }) => onScreen[isIntersecting ? 'add' : 'delete'](target));
+      entries.forEach(({ target, isIntersecting }) => {
+        onScreen[isIntersecting ? 'add' : 'delete'](target);
+        if (isIntersecting) target.preload = 'auto'; // it may not be allowed to play yet
+      });
       update();
     }, options);
     videos.forEach((video) => observer.observe(video));

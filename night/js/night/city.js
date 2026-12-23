@@ -748,7 +748,7 @@ function tick(now) {
   const real = now - before, dt = Math.min(0.05, real / 1000 || 0.016);
   before = now;
   clock += dt;
-  if (wokeAt < 0) wokeAt = clock + 0.05;
+  if (wokeAt < 0) wokeAt = clock + (root.classList.contains('from-die') ? -1 : 0.05); // its picture had them lit
   const goal = window.scrollY, from = scrolled;
   scrolled = Math.abs(goal - scrolled) < 0.3 ? goal : scrolled + (goal - scrolled) * (1 - Math.exp(-dt * 6.5));
   brush(clock);

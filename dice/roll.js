@@ -45,7 +45,7 @@
   }
 
   // Load the design behind the die while it rolls: the whole page where the browser can
-  // prepare one, otherwise its scripts and styles.
+  // prepare one, otherwise its scripts, styles and fonts.
   function loadAhead() {
     if (HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules')) {
       const rules = document.createElement('script');
@@ -55,13 +55,14 @@
     }
     fetch(url).then((response) => response.text()).then((html) => {
       const page = new DOMParser().parseFromString(html, 'text/html');
-      page.querySelectorAll('script[src], link[rel="stylesheet"]').forEach((node) => {
+      page.querySelectorAll('script[src], link[rel="stylesheet"], link[rel="modulepreload"], link[as="font"]').forEach((node) => {
         const file = node.getAttribute('src') || node.getAttribute('href');
         const link = document.createElement('link');
         link.rel = 'preload';
-        link.as = node.src === undefined ? 'style' : 'script';
+        link.as = node.as || (node.rel === 'stylesheet' ? 'style' : 'script');
+        if (link.as === 'font' || node.type === 'module' || node.rel === 'modulepreload') link.crossOrigin = 'anonymous';
         link.href = new URL(file, new URL(url, window.location.href)).href;
-        if (node.type !== 'module') document.head.append(link);
+        document.head.append(link);
       });
     }).catch(() => {}); // it will load on arrival instead
   }

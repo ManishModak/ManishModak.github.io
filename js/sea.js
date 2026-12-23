@@ -31,7 +31,10 @@
  * Off with reduced motion or without WebGL2. Pauses while the tab is hidden or a
  * case study covers the page.
  */
-import * as THREE from 'three';
+import {
+  Box3, Frustum, Geometry, Group, Matrix4, Mesh, PerspectiveCamera, Quaternion, Vector2, Vector3, Vector4,
+  clamp, createRenderer, lerp, sphere
+} from './sea-gl.js';
 
 const canvas = document.getElementById('sea-canvas');
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -41,7 +44,6 @@ const CELL_W = 7; // glyph cell, CSS px
 const CELL_H = 10;
 const FONT_PX = 10;
 const RAMP = '.:-=+*#%@'; // light to dense
-const COLOR = new THREE.Color('#ffffff');
 const [OPACITY, OPACITY_BELOW] = (canvas?.dataset.opacity ?? '0.75 0.75').split(' ').map(Number);
 const MAX_QUIET = 12; // quiet places on screen at once
 const QUIET_EDGE = 56; // CSS px over which glyphs fade towards one
@@ -55,9 +57,9 @@ const SIGNOFF_FOV = 6.7; // long lens for the case study strip, so a creature fi
 const SIGNOFF_KINDS = ['shark', 'whale', 'octopus', 'school']; // the ones that swim side on
 const TAU = Math.PI * 2;
 
-const X_AXIS = new THREE.Vector3(1, 0, 0);
-const Y_AXIS = new THREE.Vector3(0, 1, 0);
-const Z_AXIS = new THREE.Vector3(0, 0, 1);
+const X_AXIS = new Vector3(1, 0, 0);
+const Y_AXIS = new Vector3(0, 1, 0);
+const Z_AXIS = new Vector3(0, 0, 1);
 
 // length: world units for the one-unit model (the viewport is ~21 units tall).
 // depth: z range (camera at z = 40). bank: roll that shows the back to the viewer.
@@ -96,14 +98,14 @@ async function start() {
   ]);
 
   const glyphs = createGlyphRenderer(canvas);
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(FOV, 1, 1, 100);
+  const scene = new Group();
+  const camera = new PerspectiveCamera(FOV, 1, 1, 100);
   camera.position.set(0, 0, CAMERA_Z);
   const view = createView(FOV);
 
   function resize() {
     glyphs.setSize(window.innerWidth, window.innerHeight, view, camera);
-    view.scale = THREE.MathUtils.clamp(window.innerWidth / window.innerHeight / 1.6, 0.6, 1);
+    view.scale = clamp(window.innerWidth / window.innerHeight / 1.6, 0.6, 1);
   }
 
   let resizeTimer = 0;
@@ -163,7 +165,7 @@ async function start() {
     const { halfH } = view.extent(0);
     const top = halfH;
     const floor = floorFor(page);
-    const perScreen = THREE.MathUtils.clamp((window.innerWidth * window.innerHeight) / 450000, 2.5, 3);
+    const perScreen = clamp((window.innerWidth * window.innerHeight) / 450000, 2.5, 3);
     const spacing = (2 * halfH) / perScreen;
     const patrolled = 'patrol' in canvas.dataset;
     const recent = patrolled ? ['shark'] : []; // the hero has its own, below
@@ -322,8 +324,8 @@ async function start() {
     }
     if (swims) seabed?.update(dt, view);
 
-    const past = THREE.MathUtils.clamp(window.scrollY / window.innerHeight, 0, 1);
-    glyphs.draw(scene, camera, THREE.MathUtils.lerp(OPACITY, OPACITY_BELOW, past), quiet);
+    const past = clamp(window.scrollY / window.innerHeight, 0, 1);
+    glyphs.draw(scene, camera, lerp(OPACITY, OPACITY_BELOW, past), quiet);
   }
 
   // Where each shark on screen is, in CSS pixels: r is half its body length.
@@ -373,8 +375,8 @@ function startSignoff() {
   if (!detailBody) return;
   let canvas = null;
   let glyphs = null;
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(SIGNOFF_FOV, 1, 1, 100);
+  const scene = new Group();
+  const camera = new PerspectiveCamera(SIGNOFF_FOV, 1, 1, 100);
   camera.position.set(0, 0, CAMERA_Z);
   const view = createView(SIGNOFF_FOV);
   const still = { x: 0, y: 0, active: false, still: 0 };
@@ -477,13 +479,13 @@ function startSignoff() {
 // What creatures need to know about a camera: how much world it shows at a depth, the
 // world y at the middle of its view, and its frustum this frame (see aim()).
 function createView(fov) {
-  const tan = Math.tan(THREE.MathUtils.degToRad(fov / 2));
+  const tan = Math.tan((fov * Math.PI) / 360);
   return {
     aspect: 1,
     scale: 1,
     heightPx: 1,
     cameraY: 0,
-    frustum: new THREE.Frustum(),
+    frustum: new Frustum(),
     predators: [], // positions of predators swimming near the view this frame
     extent(z) {
       const halfH = (CAMERA_Z - z) * tan;
@@ -492,7 +494,7 @@ function createView(fov) {
   };
 }
 
-const scratchViewProjection = new THREE.Matrix4();
+const scratchViewProjection = new Matrix4();
 
 // Moves the camera to view.cameraY and records its frustum for the visibility checks.
 function aim(view, camera) {
@@ -505,34 +507,32 @@ function aim(view, camera) {
 // Draws scenes into one canvas as glyphs. setSize() fits it to a CSS size and points the
 // camera at the glyph grid that gives; draw() renders a frame.
 function createGlyphRenderer(canvas) {
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: 'low-power' });
-  renderer.setClearColor(0x000000, 0);
-  const target = new THREE.WebGLRenderTarget(2, 2, {
-    minFilter: THREE.LinearFilter,
-    magFilter: THREE.LinearFilter,
-    depthBuffer: true
-  });
-  const ascii = createAsciiPass(target.texture);
-  let atlasDpr = 0;
+  const renderer = createRenderer(canvas);
+  const uniforms = {
+    uScene: renderer.target,
+    uAtlas: null,
+    uCells: new Vector2(1, 1),
+    uCellPx: new Vector2(CELL_W, CELL_H),
+    uGlyphs: RAMP.length,
+    uOpacity: OPACITY,
+    uQuiet: Array.from({ length: MAX_QUIET }, () => new Vector4()),
+    uPlaces: 0,
+    uEdge: 1
+  };
+  let dpr = 0;
 
   return {
     setSize(width, height, view, camera) {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      renderer.setPixelRatio(dpr);
-      renderer.setSize(width, height, false);
-
+      const before = dpr;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
       const cellW = Math.round(CELL_W * dpr);
       const cellH = Math.round(CELL_H * dpr);
       const cols = Math.max(1, Math.ceil((width * dpr) / cellW));
       const rows = Math.max(1, Math.ceil((height * dpr) / cellH));
-      target.setSize(cols * 2, rows * 2);
-      ascii.uniforms.uCells.value.set(cols, rows);
-      ascii.uniforms.uCellPx.value.set(cellW, cellH);
-      if (dpr !== atlasDpr) {
-        ascii.uniforms.uAtlas.value?.dispose();
-        ascii.uniforms.uAtlas.value = createAtlas(cellW, cellH, Math.round(FONT_PX * dpr));
-        atlasDpr = dpr;
-      }
+      renderer.setSize(Math.floor(width * dpr), Math.floor(height * dpr), cols * 2, rows * 2);
+      uniforms.uCells.set(cols, rows);
+      uniforms.uCellPx.set(cellW, cellH);
+      if (dpr !== before) uniforms.uAtlas = renderer.texture(drawAtlas(cellW, cellH, Math.round(FONT_PX * dpr)), uniforms.uAtlas);
 
       view.aspect = (cols * cellW) / (rows * cellH);
       view.heightPx = (rows * cellH) / dpr;
@@ -540,28 +540,26 @@ function createGlyphRenderer(canvas) {
       camera.updateProjectionMatrix();
     },
     draw(scene, camera, opacity = OPACITY, quiet = []) {
-      ascii.uniforms.uOpacity.value = opacity;
+      uniforms.uOpacity = opacity;
       // In canvas pixels, which count up from the bottom.
-      const dpr = renderer.getPixelRatio(), { height } = canvas, { scrollY } = window;
+      const { height } = canvas, { scrollY } = window;
       let places = 0;
       for (const [left, top, right, bottom] of quiet) {
         const low = height - (bottom - scrollY) * dpr, high = height - (top - scrollY) * dpr;
         if (high < -QUIET_EDGE * dpr || low > height + QUIET_EDGE * dpr || places === MAX_QUIET) continue;
-        ascii.uniforms.uQuiet.value[places++].set(left * dpr, low, right * dpr, high);
+        uniforms.uQuiet[places++].set(left * dpr, low, right * dpr, high);
       }
-      ascii.uniforms.uPlaces.value = places;
-      ascii.uniforms.uEdge.value = QUIET_EDGE * dpr;
-      renderer.setRenderTarget(target);
+      uniforms.uPlaces = places;
+      uniforms.uEdge = QUIET_EDGE * dpr;
       renderer.render(scene, camera);
-      renderer.setRenderTarget(null);
-      renderer.render(ascii.scene, ascii.camera);
+      renderer.pass(ASCII_FRAG, uniforms);
     }
   };
 }
 
 const BODY_VERT = `
-  varying vec3 vNormal;
-  varying vec3 vWorld;
+  out vec3 vNormal;
+  out vec3 vWorld;
   void main() {
     vec4 world = modelMatrix * vec4(position, 1.0);
     vWorld = world.xyz;
@@ -572,8 +570,8 @@ const BODY_VERT = `
 // Writes lighting into red; the ASCII pass averages it with coverage per cell.
 const BODY_FRAG = `
   uniform float uBright;
-  varying vec3 vNormal;
-  varying vec3 vWorld;
+  in vec3 vNormal;
+  in vec3 vWorld;
   void main() {
     vec3 n = normalize(vNormal);
     vec3 toEye = normalize(cameraPosition - vWorld);
@@ -581,85 +579,55 @@ const BODY_FRAG = `
     float diffuse = max(dot(n, normalize(vec3(-0.35, 0.75, 0.55))), 0.0);
     float rim = pow(1.0 - max(dot(n, toEye), 0.0), 2.0);
     float shade = (0.22 + 0.6 * diffuse + 0.45 * rim) * uBright;
-    gl_FragColor = vec4(min(shade, 1.0), 0.0, 0.0, 1.0);
+    outColor = vec4(min(shade, 1.0), 0.0, 0.0, 1.0);
   }`;
 
 // Seabed: only faces turned to the light show, so ripples read as sparse bands rather
 // than a solid floor, fading out towards the horizon.
 const SAND_FRAG = `
   uniform float uBright;
-  varying vec3 vNormal;
-  varying vec3 vWorld;
+  in vec3 vNormal;
+  in vec3 vWorld;
   void main() {
     vec3 n = normalize(vNormal);
     if (dot(n, cameraPosition - vWorld) < 0.0) n = -n;
     float lit = smoothstep(0.7, 0.92, dot(n, normalize(vec3(-0.35, 0.75, 0.55))));
     float fade = smoothstep(66.0, 38.0, distance(cameraPosition, vWorld));
-    gl_FragColor = vec4(uBright * lit * fade, 0.0, 0.0, 1.0);
+    outColor = vec4(uBright * lit * fade, 0.0, 0.0, 1.0);
   }`;
 
-// Full-screen pass: one glyph per cell. Sampling the centre of each 2x2 block with
+// Full-screen pass: one white glyph per cell. Sampling the centre of each 2x2 block with
 // linear filtering averages it, so edge cells come out lighter than solid ones.
-function createAsciiPass(sceneTexture) {
-  const uniforms = {
-    uScene: { value: sceneTexture },
-    uAtlas: { value: null },
-    uCells: { value: new THREE.Vector2(1, 1) },
-    uCellPx: { value: new THREE.Vector2(CELL_W, CELL_H) },
-    uGlyphs: { value: RAMP.length },
-    uColor: { value: COLOR },
-    uOpacity: { value: OPACITY },
-    uQuiet: { value: Array.from({ length: MAX_QUIET }, () => new THREE.Vector4()) },
-    uPlaces: { value: 0 },
-    uEdge: { value: 1 }
-  };
-  const material = new THREE.ShaderMaterial({
-    uniforms,
-    depthTest: false,
-    depthWrite: false,
-    blending: THREE.NoBlending,
-    vertexShader: `
-      void main() {
-        gl_Position = vec4(position.xy, 0.0, 1.0);
-      }`,
-    fragmentShader: `
-      uniform sampler2D uScene;
-      uniform sampler2D uAtlas;
-      uniform vec2 uCells;
-      uniform vec2 uCellPx;
-      uniform float uGlyphs;
-      uniform vec3 uColor;
-      uniform float uOpacity;
-      uniform vec4 uQuiet[${MAX_QUIET}]; // left, bottom, right, top
-      uniform int uPlaces;
-      uniform float uEdge;
-      void main() {
-        vec2 cellPos = gl_FragCoord.xy / uCellPx;
-        vec2 cell = floor(cellPos);
-        vec4 sampled = texture2D(uScene, (cell + 0.5) / uCells);
-        float v = sampled.r;
-        if (sampled.a < 0.08 || v < 0.03) discard;
-        float index = min(floor(v * uGlyphs * 1.1), uGlyphs - 1.0);
-        vec2 uv = vec2((index + fract(cellPos.x)) / uGlyphs, fract(cellPos.y));
-        float alpha = texture2D(uAtlas, uv).a * uOpacity * (0.6 + 0.4 * v);
-        vec2 middle = (cell + 0.5) * uCellPx; // a glyph fades as a whole
-        for (int i = 0; i < ${MAX_QUIET}; i++) {
-          if (i >= uPlaces) break;
-          vec2 away = max(max(uQuiet[i].xy - middle, middle - uQuiet[i].zw), 0.0);
-          alpha *= mix(0.1, 1.0, smoothstep(0.0, uEdge, length(away)));
-        }
-        gl_FragColor = vec4(uColor * alpha, alpha);
-      }`
-  });
-  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
-  quad.frustumCulled = false;
-  const scene = new THREE.Scene();
-  scene.add(quad);
-  return { scene, camera: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), uniforms };
-}
+const ASCII_FRAG = `
+  uniform sampler2D uScene;
+  uniform sampler2D uAtlas;
+  uniform vec2 uCells;
+  uniform vec2 uCellPx;
+  uniform float uGlyphs;
+  uniform float uOpacity;
+  uniform vec4 uQuiet[${MAX_QUIET}]; // left, bottom, right, top
+  uniform int uPlaces;
+  uniform float uEdge;
+  void main() {
+    vec2 cellPos = gl_FragCoord.xy / uCellPx;
+    vec2 cell = floor(cellPos);
+    vec4 sampled = texture(uScene, (cell + 0.5) / uCells);
+    float v = sampled.r;
+    if (sampled.a < 0.08 || v < 0.03) discard;
+    float index = min(floor(v * uGlyphs * 1.1), uGlyphs - 1.0);
+    vec2 uv = vec2((index + fract(cellPos.x)) / uGlyphs, fract(cellPos.y));
+    float alpha = texture(uAtlas, uv).a * uOpacity * (0.6 + 0.4 * v);
+    vec2 middle = (cell + 0.5) * uCellPx; // a glyph fades as a whole
+    for (int i = 0; i < ${MAX_QUIET}; i++) {
+      if (i >= uPlaces) break;
+      vec2 away = max(max(uQuiet[i].xy - middle, middle - uQuiet[i].zw), 0.0);
+      alpha *= mix(0.1, 1.0, smoothstep(0.0, uEdge, length(away)));
+    }
+    outColor = vec4(alpha);
+  }`;
 
 // One row of glyphs, each drawn centred in a cell-sized slot.
-function createAtlas(cellW, cellH, fontPx) {
+function drawAtlas(cellW, cellH, fontPx) {
   const atlas = document.createElement('canvas');
   atlas.width = cellW * RAMP.length;
   atlas.height = cellH;
@@ -669,21 +637,17 @@ function createAtlas(cellW, cellH, fontPx) {
   ctx.textBaseline = 'middle';
   ctx.font = `500 ${fontPx}px "JetBrains Mono", monospace`;
   [...RAMP].forEach((glyph, i) => ctx.fillText(glyph, i * cellW + cellW / 2, cellH / 2));
-  const texture = new THREE.CanvasTexture(atlas);
-  texture.minFilter = THREE.NearestFilter;
-  texture.magFilter = THREE.NearestFilter;
-  texture.generateMipmaps = false;
-  return texture;
+  return atlas;
 }
 
 /* ---------- Swimmers ---------- */
 
-const scratchForward = new THREE.Vector3();
-const scratchRight = new THREE.Vector3();
-const scratchUp = new THREE.Vector3();
-const scratchBasis = new THREE.Matrix4();
-const scratchRoll = new THREE.Quaternion();
-const scratchBox = new THREE.Box3();
+const scratchForward = new Vector3();
+const scratchRight = new Vector3();
+const scratchUp = new Vector3();
+const scratchBasis = new Matrix4();
+const scratchRoll = new Quaternion();
+const scratchBox = new Box3();
 
 // One creature: its model, its stretch of water, where it is and where it is heading.
 // launch() puts it on a course; update() swims it and rests it off screen between laps.
@@ -693,18 +657,12 @@ class Creature {
     this.kind = kind;
     this.spec = spec;
     this.model = spec.make();
-    this.material = new THREE.ShaderMaterial({
-      uniforms: { uBright: { value: 1 } },
-      vertexShader: BODY_VERT,
-      fragmentShader: BODY_FRAG,
-      side: THREE.DoubleSide
-    });
+    this.material = { vertex: BODY_VERT, fragment: BODY_FRAG, uniforms: { uBright: 1 } };
     // The group carries heading and scale; the body inside it carries the model's own tilt.
-    const body = new THREE.Mesh(this.model.geometry, this.material);
-    body.frustumCulled = false;
-    body.rotation.z = this.model.tilt ?? 0;
+    const body = new Mesh(this.model.geometry, this.material);
+    body.quaternion.setFromAxisAngle(Z_AXIS, this.model.tilt ?? 0);
     this.body = body;
-    this.group = new THREE.Group();
+    this.group = new Group();
     this.group.add(body);
     this.position = this.group.position;
     this.size = spec.length * view.scale * (0.85 + Math.random() * 0.3);
@@ -713,10 +671,10 @@ class Creature {
     this.seed = [Math.random() * 10, Math.random() * 10, Math.random() * 10];
     this.swimTime = Math.random() * 10;
     this.hold = false;
-    this.velocity = new THREE.Vector3();
-    this.forward = new THREE.Vector3();
-    this.home = new THREE.Vector2(); // a point its course runs through
-    this.course = new THREE.Vector2(); // direction of the course
+    this.velocity = new Vector3();
+    this.forward = new Vector3();
+    this.home = new Vector2(); // a point its course runs through
+    this.course = new Vector2(); // direction of the course
   }
 
   // Sets a course through its stretch of water around homeY: from just off one side
@@ -725,7 +683,7 @@ class Creature {
   // of sight. dir (1 = rightwards) fixes a side-on swimmer's direction.
   launch(view, homeY, midway, dir) {
     const { spec } = this;
-    const z = THREE.MathUtils.lerp(spec.depth[0], spec.depth[1], Math.random());
+    const z = lerp(spec.depth[0], spec.depth[1], Math.random());
     const { halfW, halfH } = view.extent(z);
     this.homeY = homeY;
     if (spec.vertical) {
@@ -809,9 +767,9 @@ class Creature {
       const middle = (near + far) / 2;
       const offCourse = (position.y - this.home.y) * this.course.x - (position.x - this.home.x) * this.course.y;
       theta += 0.3 * Math.sin(0.11 * age + seed[0]) + 0.12 * Math.sin(0.29 * age + seed[1]);
-      theta -= 0.6 * THREE.MathUtils.clamp(offCourse / (halfH * 0.35), -1, 1);
+      theta -= 0.6 * clamp(offCourse / (halfH * 0.35), -1, 1);
       theta += this.jink;
-      psi = 0.35 * Math.sin(0.08 * age + seed[2]) - 0.5 * THREE.MathUtils.clamp((position.z - middle) / ((far - near) / 2), -1, 1);
+      psi = 0.35 * Math.sin(0.08 * age + seed[2]) - 0.5 * clamp((position.z - middle) / ((far - near) / 2), -1, 1);
     }
     this.jink *= Math.exp(-dt * 1.5);
 
@@ -876,7 +834,6 @@ class Creature {
     this.swimTime += dt * (1 + this.startle * 1.5);
     this.model.update(this.swimTime);
     const geometry = this.model.geometry;
-    geometry.attributes.position.needsUpdate = true;
     geometry.computeVertexNormals();
 
     // Face where it is going, rolled to show its back and leaning into turns.
@@ -893,11 +850,11 @@ class Creature {
     this.group.quaternion.setFromRotationMatrix(scratchBasis);
     const turnRate = (theta - this.lastTheta) / Math.max(dt, 0.001);
     this.lastTheta = theta;
-    const roll = spec.bank * this.dir + THREE.MathUtils.clamp(-turnRate * 0.6, -0.5, 0.5);
+    const roll = spec.bank * this.dir + clamp(-turnRate * 0.6, -0.5, 0.5);
     this.group.quaternion.multiply(scratchRoll.setFromAxisAngle(X_AXIS, roll));
 
     // Deeper creatures are dimmer.
-    this.material.uniforms.uBright.value = 0.7 + 0.3 * THREE.MathUtils.clamp((this.position.z + 14) / 20, 0, 1);
+    this.material.uniforms.uBright = 0.7 + 0.3 * clamp((this.position.z + 14) / 20, 0, 1);
 
     this.group.updateMatrixWorld();
     geometry.computeBoundingBox();
@@ -912,7 +869,6 @@ class Creature {
 
   dispose() {
     this.model.geometry.dispose();
-    this.material.dispose();
   }
 }
 
@@ -1013,10 +969,8 @@ class MeshBuilder {
 
   // base keeps the rest pose; pos is the live position array swim code writes.
   build() {
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3));
-    geometry.setIndex(this.indices);
-    return { geometry, base: Float32Array.from(this.positions), pos: geometry.attributes.position.array, end: this.count };
+    const geometry = new Geometry(this.positions, this.indices);
+    return { geometry, base: Float32Array.from(this.positions), pos: geometry.position, end: this.count };
   }
 }
 
@@ -1025,7 +979,7 @@ class MeshBuilder {
 function bodyWave(model, from, to, x0, x1, phase, amp, waves, axis) {
   const { base, pos } = model;
   for (let i = from * 3; i < to * 3; i += 3) {
-    const tail = 1 - THREE.MathUtils.clamp((base[i] - x0) / (x1 - x0), 0, 1);
+    const tail = 1 - clamp((base[i] - x0) / (x1 - x0), 0, 1);
     const offset = amp * (0.08 + 0.92 * tail * tail) * Math.sin(phase - waves * TAU * tail);
     pos[i] = base[i];
     pos[i + 1] = base[i + 1] + (axis === 1 ? offset : 0);
@@ -1034,10 +988,10 @@ function bodyWave(model, from, to, x0, x1, phase, amp, waves, axis) {
 }
 
 const tubeCentres = new Float32Array(32 * 3);
-const tubePoint = new THREE.Vector3();
-const tubeTangent = new THREE.Vector3();
-const tubeNormal = new THREE.Vector3();
-const tubeBinormal = new THREE.Vector3();
+const tubePoint = new Vector3();
+const tubeTangent = new Vector3();
+const tubeNormal = new Vector3();
+const tubeBinormal = new Vector3();
 
 // Writes a tube around the centreline centre(s, out) with radius(s), s from 0 to 1.
 function writeTube(pos, tube, centre, radius) {
@@ -1137,8 +1091,8 @@ function makeOctopus() {
   const spreadAt = (p) => {
     const k = ((p % 1) + 1) % 1;
     return k < 0.25
-      ? THREE.MathUtils.lerp(1.1, 0.22, ease(k / 0.25))
-      : THREE.MathUtils.lerp(0.22, 1.1, ease((k - 0.25) / 0.75));
+      ? lerp(1.1, 0.22, ease(k / 0.25))
+      : lerp(0.22, 1.1, ease((k - 0.25) / 0.75));
   };
 
   const model = {
@@ -1306,10 +1260,10 @@ function makeSchool() {
   const b = new MeshBuilder();
   const r = profile([[0, 0.01], [0.25, 0.065], [0.6, 0.095], [0.85, 0.07], [1, 0.006]]);
   // Home spots inside an ellipsoid, kept apart so the fish read one by one.
-  const radii = new THREE.Vector3(0.42, 0.17, 0.22);
+  const radii = new Vector3(0.42, 0.17, 0.22);
   const homes = [];
   for (let tries = 0; homes.length < 10 && tries < 500; tries++) {
-    const p = new THREE.Vector3(Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1);
+    const p = new Vector3(Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1);
     if (p.lengthSq() > 1) continue;
     p.multiply(radii);
     if (homes.every((home) => home.distanceTo(p) > 0.16)) homes.push(p);
@@ -1350,18 +1304,13 @@ let inkPuff = null; // one sphere shared by every puff
 // over a few seconds where it took fright, while the octopus darts off.
 // update() returns false once it has faded away.
 function makeInk(at, size) {
-  inkPuff ??= new THREE.SphereGeometry(1, 12, 8);
+  inkPuff ??= sphere(12, 8);
   const life = 3.2;
-  const material = new THREE.ShaderMaterial({
-    uniforms: { uBright: { value: 1 } },
-    vertexShader: BODY_VERT,
-    fragmentShader: BODY_FRAG
-  });
-  const group = new THREE.Group();
+  const material = { vertex: BODY_VERT, fragment: BODY_FRAG, uniforms: { uBright: 1 } };
+  const group = new Group();
   const puffs = Array.from({ length: 7 }, () => {
-    const mesh = new THREE.Mesh(inkPuff, material);
-    mesh.frustumCulled = false;
-    const direction = new THREE.Vector3(Math.random() * 2 - 1, Math.random() * 2 - 1, (Math.random() * 2 - 1) * 0.4).normalize();
+    const mesh = new Mesh(inkPuff, material);
+    const direction = new Vector3(Math.random() * 2 - 1, Math.random() * 2 - 1, (Math.random() * 2 - 1) * 0.4).normalize();
     mesh.position.copy(at).addScaledVector(direction, size * 0.06);
     group.add(mesh);
     return { mesh, velocity: direction.multiplyScalar(size * (0.15 + Math.random() * 0.2)), radius: size * (0.07 + Math.random() * 0.05) };
@@ -1378,12 +1327,10 @@ function makeInk(at, size) {
         puff.velocity.multiplyScalar(Math.exp(-dt * 1.2));
         puff.mesh.scale.setScalar(puff.radius * (1 + 2.2 * Math.sqrt(k)));
       });
-      material.uniforms.uBright.value = 0.9 * (1 - k) ** 1.5;
+      material.uniforms.uBright = 0.9 * (1 - k) ** 1.5;
       return k < 1;
     },
-    dispose() {
-      material.dispose();
-    }
+    dispose() {} // its ball is shared
   };
 }
 
@@ -1411,8 +1358,8 @@ function makeSeabed(view, floorY) {
   const sand = new MeshBuilder();
   const span = view.extent(zFar).halfW * 1.1;
   sand.sheet(30, 96, (i, j) => {
-    const z = THREE.MathUtils.lerp(zFar, zNear, i / 29);
-    const x = THREE.MathUtils.lerp(-span, span, j / 95);
+    const z = lerp(zFar, zNear, i / 29);
+    const x = lerp(-span, span, j / 95);
     return [x, ground(x, z), z];
   });
 
@@ -1446,16 +1393,10 @@ function makeSeabed(view, floorY) {
   const sandModel = sand.build();
   sandModel.geometry.computeVertexNormals();
   const lifeModel = life.build();
-  const group = new THREE.Group();
-  const materials = [[0.4, SAND_FRAG], [0.8, BODY_FRAG]].map(([bright, fragmentShader]) => new THREE.ShaderMaterial({
-    uniforms: { uBright: { value: bright } },
-    vertexShader: BODY_VERT,
-    fragmentShader,
-    side: THREE.DoubleSide
-  }));
+  const group = new Group();
+  const materials = [[0.4, SAND_FRAG], [0.8, BODY_FRAG]].map(([bright, fragment]) => ({ vertex: BODY_VERT, fragment, uniforms: { uBright: bright } }));
   [sandModel, lifeModel].forEach((model, i) => {
-    const mesh = new THREE.Mesh(model.geometry, materials[i]);
-    mesh.frustumCulled = false;
+    const mesh = new Mesh(model.geometry, materials[i]);
     group.add(mesh);
   });
 
@@ -1490,13 +1431,11 @@ function makeSeabed(view, floorY) {
           pos[k + 5] = cz + dz;
         }
       });
-      lifeModel.geometry.attributes.position.needsUpdate = true;
       lifeModel.geometry.computeVertexNormals();
     },
     dispose() {
       sandModel.geometry.dispose();
       lifeModel.geometry.dispose();
-      materials.forEach((material) => material.dispose());
     }
   };
 }

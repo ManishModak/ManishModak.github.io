@@ -1,10 +1,15 @@
 /**
- * Writes projects/<id>/index.html from js/project-details.js: the case studies as plain
- * pages, which work without JavaScript and give each project its own link preview.
- * They look like the editorial design and use its CSS.
+ * Keeps the words of the site in one place. Run it after editing either source:
  *
- *   node scripts/build-case-pages.mjs           write the pages
- *   node scripts/build-case-pages.mjs --check   fail if a page is missing or out of date
+ *   scripts/lines.json      the short lines every design shows: the pitch, one per project,
+ *                           About. "mobilespec (original)" is that design's own version.
+ *                           They go into each <p data-line="..."> of the six index.html files.
+ *   js/project-details.js   the case studies. They also become projects/<id>/index.html:
+ *                           plain pages, in the editorial design's CSS, which work without
+ *                           JavaScript and give each project its own link preview.
+ *
+ *   node scripts/build.mjs           write what changed
+ *   node scripts/build.mjs --check   fail if anything is out of date
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
@@ -89,7 +94,7 @@ function page(project, index) {
   const url = `${SITE}projects/${id}/`;
   const preview = asset(PREVIEWS[id] || stillOf(media[0])), [width, height] = webpSize(preview);
   return `<!DOCTYPE html>
-<!-- Written by scripts/build-case-pages.mjs from js/project-details.js. Edit those. -->
+<!-- Written by scripts/build.mjs from js/project-details.js. Edit those. -->
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
@@ -145,19 +150,34 @@ function page(project, index) {
 `;
 }
 
-const stale = PROJECTS.filter((project, index) => {
-  const file = new URL(`projects/${project.id}/index.html`, ROOT), html = page(project, index);
-  if (existsSync(file) && readFileSync(file, 'utf8') === html) return false;
+const LINES = JSON.parse(readFileSync(new URL('scripts/lines.json', ROOT), 'utf8'));
+
+function withLines(design, html) {
+  return html.replace(/(<p\b[^>]* data-line="([^"]+)"[^>]*>)[\s\S]*?<\/p>/g, (match, tag, name) => {
+    const line = LINES[`${name} (${design})`] || LINES[name];
+    if (!line) throw new Error(`${design}: no line called ${name}`);
+    return `${tag}${line}</p>`;
+  });
+}
+
+const files = [
+  ...PROJECTS.map((project, index) => [`projects/${project.id}/index.html`, () => page(project, index)]),
+  ...['lit', 'through', 'night', 'shoal', 'original', 'editorial'].map((design) => [`${design}/index.html`, (html) => withLines(design, html)])
+];
+
+const stale = files.filter(([name, write]) => {
+  const file = new URL(name, ROOT), before = existsSync(file) ? readFileSync(file, 'utf8') : '', after = write(before);
+  if (after === before) return false;
   if (!check) {
     mkdirSync(new URL('./', file), { recursive: true });
-    writeFileSync(file, html);
+    writeFileSync(file, after);
   }
   return true;
-});
+}).map(([name]) => name);
 
 if (check && stale.length) {
-  console.error('Out of date: ' + stale.map(({ id }) => id).join(', '));
+  console.error('Out of date: ' + stale.join(', '));
   process.exitCode = 1;
 } else {
-  console.log(check ? 'All pages are up to date.' : `Wrote ${stale.length} of ${PROJECTS.length} pages.`);
+  console.log(check ? 'Everything is up to date.' : `Wrote ${stale.length} of ${files.length} files.`);
 }

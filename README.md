@@ -3,14 +3,19 @@
 A die (`index.html`, `dice/`) picks one of six designs of the same portfolio, one folder each:
 `lit/`, `through/`, `night/`, `shoal/`, `original/`, `editorial/`. Static files, no build step.
 
-- `js/project-details.js`: the case studies. Edit text, numbers and links here, once for every design.
+A visitor downloads one design, plus the few files all of them share:
+
 - `js/shared.js`, `css/case-study.css`: the case study page, the MobileSpec race, the copy button.
-- `js/sea.js`: the ASCII sea, used by Shoal and Original.
-- `dice/styles.js`: the list of designs. `dice/switch.*`: the dice in the nav and the scrollbar.
-- Each design's `index.html` holds its own short project lines.
-- `projects/<id>/`: the case studies as plain pages, for Editorial and search engines. Run
-  `node scripts/build-case-pages.mjs` after editing `js/project-details.js`.
-- `lit/js/light.js`: the light each clip gives off. Run `python3 lit/bake-light.py` after changing a clip Lit uses.
+- `js/sea.js`, `js/sea-gl.js`: the ASCII sea in Shoal and Original, and the little WebGL it needs.
+- `dice/`: the die, the dice in the nav, the scrollbar. `dice/styles.js` is the list of designs.
+  The die ends on a picture of the design, shown until the real page has caught up with it.
+
+The words live in two places. After editing either, run `node scripts/build.mjs`:
+
+- `scripts/lines.json`: the short lines every design shows (pitch, projects, About).
+- `js/project-details.js`: the case studies, which also become plain pages in `projects/<id>/`.
+
+After changing a clip that Lit uses, run `python3 lit/bake-light.py`, which writes the light it gives off.
 
 Case study links (`/#detail/<id>`) are on resumes: never rename an id.
 

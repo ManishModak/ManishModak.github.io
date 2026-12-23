@@ -16,16 +16,12 @@
   <meta property="og:image" content="https://manishmodak.github.io/images/og.png">
   <meta name="twitter:card" content="summary_large_image">
 
-  <!-- JetBrains Mono is only for the ASCII creatures in ../js/sea.js. -->
-  <link rel="preload" href="../fonts/jetbrains-mono-500.woff2" as="font" type="font/woff2" crossorigin>
+  <script>document.documentElement.classList.add('waking'); // until js/shoal.js has the fish moving</script>
   <link rel="preload" href="../fonts/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="../css/case-study.css">
   <link rel="stylesheet" href="css/detail.css">
 
-  <script type="importmap">
-    { "imports": { "three": "../js/vendor/three-0.170.0.module.min.js" } }
-  </script>
   <link rel="canonical" href="https://manishmodak.github.io/">
   <link rel="stylesheet" href="../dice/switch.css">
   <script src="../dice/styles.js"></script>
@@ -53,7 +49,7 @@
         <!-- js/shoal.js spells this out in fish; without WebGL it shows as text. -->
         <h1 class="hero-name" data-shoal="name"><span>Manish</span> <span>Modak</span></h1>
         <div class="hero-foot">
-          <p data-quiet>I ship Flutter apps and AI tools.<br>Founding Engineer at Ourora.</p>
+          <p data-quiet data-line="pitch">I ship Flutter apps and AI tools.<br>Founding Engineer at Ourora.</p>
           <p class="links" data-quiet>
             <a href="mailto:modakm.dev@gmail.com">Email</a>
             <a href="https://github.com/ManishModak" target="_blank" rel="noopener">GitHub</a>
@@ -66,12 +62,12 @@
         <section class="station" aria-labelledby="t-ourora">
           <div class="stage" data-shoal="heart">
             <div class="stage-media" style="--ar: 9 / 16">
-              <video data-inview-play src="../images/ourora/film-loop.mp4" muted loop playsinline preload="metadata" aria-label="Ourora Connect: chat, shared photos, countdowns and nudges"></video>
+              <video data-inview-play src="../images/ourora/film-loop.mp4" muted loop playsinline preload="none" aria-label="Ourora Connect: chat, shared photos, countdowns and nudges"></video>
             </div>
           </div>
           <div class="station-text" data-quiet>
             <h2 id="t-ourora">Ourora Connect</h2>
-            <p>A private, encrypted app for couples. 5,000+ downloads on Google Play.</p>
+            <p data-line="ourora-connect">A private, encrypted app for couples. 5,000+ downloads on Google Play.</p>
             <p class="links">
               <a href="#detail/ourora-connect" data-detail-open="ourora-connect" aria-label="Ourora Connect case study">Case study</a>
               <a href="https://play.google.com/store/apps/details?id=com.ourora.connect" target="_blank" rel="noopener">Google Play</a>
@@ -96,7 +92,7 @@
           </div>
           <div class="station-text" data-quiet>
             <h2 id="t-mobilespec">MobileSpec</h2>
-            <p>I got an on-device LLM decoding 2.07× faster than stock llama.cpp on my Redmi Note 14. The race runs at the real speeds.</p>
+            <p data-line="mobilespec">I got an on-device LLM decoding 2.07× faster than stock llama.cpp on my Redmi Note 14. The race runs at the real speeds.</p>
             <p class="links">
               <a href="#detail/mobilespec" data-detail-open="mobilespec" aria-label="MobileSpec case study">Case study</a>
               <a href="https://github.com/ManishModak/llama-edge-android" target="_blank" rel="noopener">Source</a>
@@ -107,12 +103,12 @@
         <section class="station" aria-labelledby="t-parallax">
           <div class="stage" data-shoal="house">
             <div class="stage-media" style="--ar: 320 / 730">
-              <video data-inview-play src="../images/parallax-connect/chat-loop.mp4" muted loop playsinline preload="metadata" aria-label="Asking a local model a question that needs a web search"></video>
+              <video data-inview-play src="../images/parallax-connect/chat-loop.mp4" muted loop playsinline preload="none" aria-label="Asking a local model a question that needs a web search"></video>
             </div>
           </div>
           <div class="station-text" data-quiet>
             <h2 id="t-parallax">Parallax Connect</h2>
-            <p>Chat from your phone with the AI running on your own PC at home. Won Gradient's AI Lab hackathon.</p>
+            <p data-line="parallax-connect">Chat from your phone with the AI running on your own PC at home. Won Gradient's AI Lab hackathon.</p>
             <p class="links">
               <a href="#detail/parallax-connect" data-detail-open="parallax-connect" aria-label="Parallax Connect case study">Case study</a>
               <a href="https://github.com/ManishModak/parallax-connect-mobile" target="_blank" rel="noopener">Source</a>
@@ -123,12 +119,12 @@
         <section class="station station--flip" aria-labelledby="t-blackbox">
           <div class="stage" data-shoal="plane">
             <div class="stage-media" style="--ar: 16 / 9">
-              <video data-inview-play src="../images/blackbox/unroll.mp4" poster="../images/blackbox/unroll-poster.jpg" muted loop playsinline preload="none" aria-label="Crack reports on a 3D 737 unrolling into a flat map"></video>
+              <video data-inview-play src="../images/blackbox/unroll.mp4" poster="../images/blackbox/unroll-poster.webp" muted loop playsinline preload="none" aria-label="Crack reports on a 3D 737 unrolling into a flat map"></video>
             </div>
           </div>
           <div class="station-text" data-quiet>
             <h2 id="t-blackbox">Black Box</h2>
-            <p>An agent that searches 225,000 aircraft maintenance reports for warning signs. Built with Divyam for Graph Hacks 2026.</p>
+            <p data-line="black-box">An agent that searches 225,000 aircraft maintenance reports for warning signs. Built with Divyam for Graph Hacks 2026.</p>
             <p class="links">
               <a href="#detail/black-box" data-detail-open="black-box" aria-label="Black Box case study">Case study</a>
               <a href="https://github.com/divyam2356/GraphsHackathon" target="_blank" rel="noopener">Source</a>
@@ -139,12 +135,12 @@
         <section class="station" aria-labelledby="t-pcbuildsage">
           <div class="stage" data-shoal="chip">
             <div class="stage-media" style="--ar: 476 / 800">
-              <video data-inview-play src="../images/pcbuildsage/builds.mp4" muted loop playsinline preload="metadata" aria-label="Two example builds with prices, shops and the checks they passed"></video>
+              <video data-inview-play src="../images/pcbuildsage/builds.mp4" muted loop playsinline preload="none" aria-label="Two example builds with prices, shops and the checks they passed"></video>
             </div>
           </div>
           <div class="station-text" data-quiet>
             <h2 id="t-pcbuildsage">PCBuildSage</h2>
-            <p>Name a budget and preferences, get a PC you can buy in India today. An agentic harness for PC building.</p>
+            <p data-line="pcbuildsage">Name a budget and preferences, get a PC you can buy in India today. An agentic harness for PC building.</p>
             <p class="links">
               <a href="https://pcbuildsage.onrender.com/" target="_blank" rel="noopener">Try it</a>
               <a href="#detail/pcbuildsage" data-detail-open="pcbuildsage" aria-label="PCBuildSage case study">Case study</a>
@@ -156,12 +152,12 @@
         <section class="station station--flip" aria-labelledby="t-necropet">
           <div class="stage" data-shoal="ghost">
             <div class="stage-media" style="--ar: 1">
-              <video data-inview-play src="../images/necro-pet/ghost.mp4" muted loop playsinline preload="metadata" aria-label="The pet as a pixel ghost"></video>
+              <video data-inview-play src="../images/necro-pet/ghost.mp4" muted loop playsinline preload="none" aria-label="The pet as a pixel ghost"></video>
             </div>
           </div>
           <div class="station-text" data-quiet>
             <h2 id="t-necropet">Necro-Pet</h2>
-            <p>A retro, Tamagotchi-style game played by coding. Your pet eats your commits. Stop and it dies, then haunts you.</p>
+            <p data-line="necro-pet">A retro, Tamagotchi-style game played by coding. Your pet eats your commits. Stop and it dies, then haunts you.</p>
             <p class="links">
               <a href="#detail/necro-pet" data-detail-open="necro-pet" aria-label="Necro-Pet case study">Case study</a>
               <a href="https://github.com/ManishModak/necro-pet" target="_blank" rel="noopener">Source</a>
@@ -174,7 +170,7 @@
         <div class="about-medals" data-shoal="medals"></div>
         <div class="about-lead" data-quiet>
           <h2>I learn by building</h2>
-          <p>Mostly in Flutter, and in Next.js, Python or C++ when the project calls for it. Curiosity got me into Kaggle, and so far that's <a href="#detail/kaggle" data-detail-open="kaggle">one silver and three bronze medals</a>.</p>
+          <p data-line="about">Mostly in Flutter, and in Next.js, Python or C++ when the project calls for it. Curiosity got me into Kaggle, and so far that's <a href="#detail/kaggle" data-detail-open="kaggle">one silver and three bronze medals</a>.</p>
         </div>
         <ol class="roles" data-quiet>
           <li><span>2026 to now</span><strong>Founding Engineer</strong><a href="https://ourora.in" target="_blank" rel="noopener">Ourora Expressions</a></li>
@@ -182,11 +178,7 @@
           <li><span>2024 to 2025</span><strong>SDE Intern</strong><a href="https://drive.google.com/file/d/1NO2Im8o_qOnMwfTwqbFCPNMqVFYMAkYi/view?usp=sharing" target="_blank" rel="noopener">Sociante</a></li>
           <li><span>2021 to 2025</span><strong>B.E. in Information Technology</strong><em>I²IT Pune</em></li>
         </ol>
-        <p class="also" data-quiet>Also built:
-          <a href="https://youtu.be/GLRwsT3wRa4" target="_blank" rel="noopener">Gestalt</a>, a design memory for AI-made UI.
-          <a href="https://youtu.be/K6ifq7mveio" target="_blank" rel="noopener">UpcycleAI</a>, DIY projects from your recycling.
-          <a href="https://github.com/ManishModak/mt7902_driver" target="_blank" rel="noopener">A Linux driver</a> for my own WiFi card.
-        </p>
+        <p class="also" data-quiet data-line="also">Also built: <a href="https://youtu.be/GLRwsT3wRa4" target="_blank" rel="noopener">Gestalt</a>, a design memory for AI-made UI. <a href="https://youtu.be/K6ifq7mveio" target="_blank" rel="noopener">UpcycleAI</a>, DIY projects from your recycling. <a href="https://github.com/ManishModak/mt7902_driver" target="_blank" rel="noopener">A Linux driver</a> for my own WiFi card.</p>
       </section>
 
       <section class="contact" id="contact">
@@ -219,6 +211,5 @@
   <script src="../js/shared.js"></script>
   <script src="js/main.js"></script>
   <script src="js/shoal.js"></script>
-  <script type="module" src="../js/sea.js"></script>
 </body>
 </html>

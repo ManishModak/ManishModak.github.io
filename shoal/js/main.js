@@ -32,6 +32,14 @@
     stage.addEventListener('shoalopen', startWhenSeen);
   }
 
+  // The sea behind is scenery, and its engine is the heaviest thing here. It arrives once
+  // the shoal has spelt the name, so nothing competes with that.
+  function bringSea() {
+    setTimeout(() => import('../../js/sea.js').catch(() => {}), 2600);
+  }
+
+  if (document.prerendering) document.addEventListener('prerenderingchange', bringSea, { once: true });
+  else bringSea();
   initFootage();
   race({ when: whenRaceIsOpen });
   copyButtons();

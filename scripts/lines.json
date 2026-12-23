@@ -1,0 +1,14 @@
+{
+  "pitch": "I ship Flutter apps and AI tools.<br>Founding Engineer at Ourora.",
+  "ourora-connect": "A private, encrypted app for couples. 5,000+ downloads on Google Play.",
+  "mobilespec": "I got an on-device LLM decoding 2.07× faster than stock llama.cpp on my Redmi Note 14. The race runs at the real speeds.",
+  "mobilespec (original)": "I got an on-device LLM decoding 2.07× faster than stock llama.cpp on my Redmi Note 14.",
+  "mobilespec (editorial)": "I got an on-device LLM decoding 2.07× faster on my Redmi Note 14, from 5.39 to 11.18 tokens a second.",
+  "parallax-connect": "Chat from your phone with the AI running on your own PC at home. Won Gradient's AI Lab hackathon.",
+  "black-box": "An agent that searches 225,000 aircraft maintenance reports for warning signs. Built with Divyam for Graph Hacks 2026.",
+  "pcbuildsage": "Name a budget and preferences, get a PC you can buy in India today. An agentic harness for PC building.",
+  "necro-pet": "A retro, Tamagotchi-style game played by coding. Your pet eats your commits. Stop and it dies, then haunts you.",
+  "about": "Mostly in Flutter, and in Next.js, Python or C++ when the project calls for it. Curiosity got me into Kaggle, and so far that's <a href=\"#detail/kaggle\" data-detail-open=\"kaggle\">one silver and three bronze medals</a>.",
+  "also": "Also built: <a href=\"https://youtu.be/GLRwsT3wRa4\" target=\"_blank\" rel=\"noopener\">Gestalt</a>, a design memory for AI-made UI. <a href=\"https://youtu.be/K6ifq7mveio\" target=\"_blank\" rel=\"noopener\">UpcycleAI</a>, DIY projects from your recycling. <a href=\"https://github.com/ManishModak/mt7902_driver\" target=\"_blank\" rel=\"noopener\">A Linux driver</a> for my own WiFi card.",
+  "also (night)": "Also built: <a href=\"https://youtu.be/GLRwsT3wRa4\" target=\"_blank\" rel=\"noopener\">Gestalt</a>, a design memory for AI-made UI. <a href=\"https://youtu.be/K6ifq7mveio\" target=\"_blank\" rel=\"noopener\">UpcycleAI</a>, DIY projects from your recycling. <a href=\"https://github.com/ManishModak/mt7902_driver\" target=\"_blank\" rel=\"noopener\">A&nbsp;Linux&nbsp;driver</a> for my own WiFi card."
+}
