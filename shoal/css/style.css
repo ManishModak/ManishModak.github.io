@@ -23,6 +23,7 @@
 }
 
 :root {
+  color-scheme: dark; /* or a phone browser's forced dark mode repaints the page */
   --bar: var(--koi); /* scrollbar */
   --water: #000;
   --deep: #000;

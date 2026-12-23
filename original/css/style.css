@@ -33,6 +33,7 @@
 }
 
 :root {
+  color-scheme: dark; /* or a phone browser's forced dark mode repaints the page */
   --ink: #fff;
   --ink-soft: #b4b4b4;
   --line: rgba(255, 255, 255, 0.17);
