@@ -1,7 +1,11 @@
 /* The dice faces that switch design, and how one design opens over another. */
+/* Whatever the design does, its nav lines up with the dice. */
+.nav:has(.style-switch) {
+  align-items: center;
+}
+
 .style-switch {
   display: flex;
-  align-self: center;
   gap: 2px;
   margin-left: -7px;
 }
