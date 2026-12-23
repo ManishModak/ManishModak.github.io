@@ -69,13 +69,13 @@
     cover.alt = '';
     cover.src = `../dice/${here}-${window.innerWidth > window.innerHeight ? 'wide' : 'tall'}.webp`;
     document.documentElement.append(cover);
-    const loaded = new Promise((resolve) => window.addEventListener('load', resolve, { once: true }));
+    const ready = new Promise((resolve) => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
     // A page the browser prepared ahead of time only starts moving once it is shown.
     const shown = new Promise((resolve) => {
       if (document.prerendering) document.addEventListener('prerenderingchange', resolve, { once: true });
       else resolve();
     });
-    Promise.all([loaded, shown]).then(() => setTimeout(() => {
+    Promise.all([ready, shown]).then(() => setTimeout(() => {
       cover.classList.add('is-done');
       setTimeout(() => cover.remove(), 600);
     }, style.opening));
