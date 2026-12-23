@@ -4,6 +4,12 @@
  * `opening` is how long (ms) after its page is ready the design looks like its picture in this folder.
  */
 window.SITE_STYLES = [
-  { id: 'lit', name: 'Lit', pips: 1, glow: [1, 0.86, 0.68], opening: 900 },
-  { id: 'shoal', name: 'Shoal', pips: 4, glow: [1, 0.2, 0.02], opening: 1100 }
+  { id: 'lit', name: 'Lit', pips: 1, glow: [1, 0.86, 0.68], opening: 700 },
+  { id: 'shoal', name: 'Shoal', pips: 4, glow: [1, 0.2, 0.02], opening: 1050 }
 ];
+
+// A page transition the browser cuts short (a redirect, a quick second click) is not an error.
+['pageswap', 'pagereveal'].forEach((name) => window.addEventListener(name, ({ viewTransition }) => {
+  if (!viewTransition) return;
+  [viewTransition.ready, viewTransition.finished, viewTransition.updateCallbackDone].forEach((done) => done.catch(() => {}));
+}));

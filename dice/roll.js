@@ -44,11 +44,28 @@
     return;
   }
 
-  // Load the design behind the die while it rolls.
-  const ahead = document.createElement('script');
-  ahead.type = 'speculationrules';
-  ahead.textContent = JSON.stringify({ prerender: [{ urls: [url], eagerness: 'immediate' }] });
-  document.head.append(ahead);
+  // Load the design behind the die while it rolls: the whole page where the browser can
+  // prepare one, otherwise its scripts and styles.
+  function loadAhead() {
+    if (HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules')) {
+      const rules = document.createElement('script');
+      rules.type = 'speculationrules';
+      rules.textContent = JSON.stringify({ prerender: [{ urls: [url], eagerness: 'immediate' }] });
+      document.head.append(rules);
+    }
+    fetch(url).then((response) => response.text()).then((html) => {
+      const page = new DOMParser().parseFromString(html, 'text/html');
+      page.querySelectorAll('script[src], link[rel="stylesheet"]').forEach((node) => {
+        const file = node.getAttribute('src') || node.getAttribute('href');
+        const link = document.createElement('link');
+        link.rel = 'preload';
+        link.as = node.src === undefined ? 'style' : 'script';
+        link.href = new URL(file, new URL(url, window.location.href)).href;
+        if (node.type !== 'module') document.head.append(link);
+      });
+    }).catch(() => {}); // it will load on arrival instead
+  }
+  loadAhead();
 
   const skip = document.getElementById('skip');
   skip.addEventListener('click', enter);
@@ -265,11 +282,11 @@
     fitView();
   };
 
-  let width = 0, height = 0, quality = 1;
+  let width = 0, height = 0, quality = 1, viewFit = [1, 1];
   function fitView() {
     if (!view.naturalWidth) return;
     const mine = width / height, its = view.naturalWidth / view.naturalHeight;
-    gl.uniform2f(uniform.uViewFit, mine < its ? mine / its : 1, mine < its ? 1 : its / mine);
+    viewFit = [mine < its ? mine / its : 1, mine < its ? 1 : its / mine];
   }
   function resize() {
     const scale = Math.min((window.devicePixelRatio || 1) * 1.4, 2) * quality;
@@ -279,7 +296,6 @@
     fitView();
   }
   window.addEventListener('resize', resize);
-  gl.uniform2f(uniform.uViewFit, 1, 1);
   resize();
   view.src = `dice/${chosen.id}-${width > height ? 'wide' : 'tall'}.webp`;
 
@@ -321,6 +337,9 @@
     gl.uniform1f(uniform.uLens, 0.3);
     gl.uniformMatrix3fv(uniform.uTurn, false, turn.flat());
     gl.uniform3fv(uniform.uAt, where);
+    // The view settles as the camera nears it; .style-opening in switch.css takes over at 1.08.
+    const zoom = 1.6 - 0.52 * dive;
+    gl.uniform2f(uniform.uViewFit, viewFit[0] / zoom, viewFit[1] / zoom);
     gl.uniform1f(uniform.uOpen, smooth(clamp01((dive - 0.25) / 0.5)));
     gl.uniform1f(uniform.uLight, smooth(clamp01(seconds / 0.25)));
     gl.drawArrays(gl.TRIANGLES, 0, 3);

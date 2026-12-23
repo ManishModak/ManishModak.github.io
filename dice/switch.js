@@ -5,6 +5,7 @@
  *
  * Coming in through the die (roll.js), the picture the camera ended on stays up until the
  * design underneath has reached the same moment, so there is no black gap while it starts.
+ * The pictures have no text in them: the real text fades in as they go.
  */
 (function () {
   'use strict';
@@ -55,7 +56,7 @@
     if (!event.viewTransition || !from) return;
     document.documentElement.style.setProperty('--switch-from', from);
     document.documentElement.classList.add('is-switching');
-    event.viewTransition.finished.finally(() => document.documentElement.classList.remove('is-switching'));
+    event.viewTransition.finished.catch(() => {}).then(() => document.documentElement.classList.remove('is-switching'));
   });
 
   function coverOpening() {
@@ -69,7 +70,8 @@
     cover.alt = '';
     cover.src = `../dice/${here}-${window.innerWidth > window.innerHeight ? 'wide' : 'tall'}.webp`;
     document.documentElement.append(cover);
-    const ready = new Promise((resolve) => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
+    // The page's own scripts have run by now; it need not wait for videos or libraries.
+    const ready = new Promise((resolve) => document.addEventListener('readystatechange', resolve, { once: true }));
     // A page the browser prepared ahead of time only starts moving once it is shown.
     const shown = new Promise((resolve) => {
       if (document.prerendering) document.addEventListener('prerenderingchange', resolve, { once: true });

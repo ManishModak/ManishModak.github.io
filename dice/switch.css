@@ -69,6 +69,13 @@
   object-fit: cover;
   pointer-events: none;
   transition: opacity 0.45s;
+  animation: settle 1.9s cubic-bezier(0.16, 0.7, 0.3, 1) both;
+}
+
+@keyframes settle {
+  from {
+    transform: scale(1.08);
+  }
 }
 
 .style-opening.is-done {
