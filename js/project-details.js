@@ -1,373 +1,133 @@
 /**
- * Central portfolio content source.
+ * Case studies, in the order "Next" walks through them. Ids are public: resumes and
+ * messages link to #detail/<id>, so never rename one.
  *
- * main.js renders the work grid, experience timeline, "more builds" list and
- * the full-screen detail pages from this file, so content lives in one place.
- *
- * Project fields:
- * - size: bento tile size ('xl' 2x2, 'wide' 2x1, 'sm' 1x1).
- * - visual: what the tile shows ({ type: 'video' | 'youtube' | 'pcbs' | 'mobilespec' }).
- * - context: optional plain line under the tile title: where it was built or what it won.
- * - metric: optional headline number shown on the tile.
- * - detail: optional full-screen case study; tiles without one link out instead.
- *   detail.highlights: optional key numbers shown under the case study header.
- *   detail.media: the first item opens in the case study viewer, the rest become thumbnails.
- *   A video item may set poster, shown before it loads and as its thumbnail.
+ * lead: the project in a sentence or two. about: where it was built, and with what.
+ * highlights: [value, label]. links: [label, url]. sections: items (a list) or body.
+ * media: the first item opens in the viewer. A video may set a poster.
  */
-(function () {
-  'use strict';
-
-  const YT = (id) => 'https://youtu.be/' + id;
-
-  const PORTFOLIO_DATA = {
-    experience: [
-      {
-        id: 'ourora',
-        role: 'Founding Engineer',
-        organization: 'Ourora Expressions',
-        organizationUrl: 'https://ourora.in',
-        duration: 'Feb 2026 – Present',
-        current: true,
-        points: [
-          'Took the Flutter and Node.js codebase from alpha to production on iOS and Android, now at 5,000+ downloads on Google Play.',
-          'Shipped 19 releases through 187 merged pull requests, and wrote 370+ test files in a suite of 4,400 automated tests.',
-          'Own architecture and delivery for encrypted chat, the shared media vault, on-device ML and Firebase performance.'
-        ],
-        tags: ['Flutter', 'Riverpod', 'Node.js', 'Firebase', 'WebRTC', 'E2E Encryption']
-      },
-      {
-        id: 'khwaaish',
-        role: 'Mobile Application Developer',
-        organization: 'Khwaaish AI / Eastri',
-        organizationUrl: 'https://www.khwaaish.com/',
-        duration: 'Oct 2025 \u2013 Sep 2026',
-        points: [
-          'Built the mobile app for a personal AI agent that orders, books and buys across apps on the user’s behalf.',
-          'Shipped fixes and optimisations for Eastri, a beta laundry app connecting local shops with customers.'
-        ],
-        tags: ['Flutter', 'AI Agents', 'API Integration']
-      },
-      {
-        id: 'sociante',
-        role: 'SDE (Flutter) Intern',
-        organization: 'Sociante Pvt Ltd',
-        organizationUrl: 'https://drive.google.com/file/d/1NO2Im8o_qOnMwfTwqbFCPNMqVFYMAkYi/view?usp=sharing',
-        duration: 'Oct 2024 – Apr 2025',
-        points: [
-          'Delivered 40+ screens from Figma across customer and merchant apps for an automated parking system.',
-          'Integrated 20+ APIs including Razorpay and ANPR, plus Google Maps plaza search. Engagement up 20%, operational efficiency up 15%.'
-        ],
-        tags: ['Flutter', 'Google Maps', 'Razorpay', 'Figma']
-      }
+window.PORTFOLIO_PROJECTS = [
+  {
+    id: 'ourora-connect',
+    title: 'Ourora Connect',
+    lead: 'One private app made for just the two of you. No public profile, no groups, no forwards.',
+    about: 'Founding Engineer at Ourora Expressions since 2026, one of two engineers on the app. Flutter, Riverpod, WebSockets, WebRTC, Node.js and Firebase.',
+    highlights: [['5K+', 'downloads on Google Play'], ['19', 'releases since March 2026'], ['187', 'of my pull requests merged']],
+    links: [
+      ['Google Play', 'https://play.google.com/store/apps/details?id=com.ourora.connect'],
+      ['App Store', 'https://apps.apple.com/us/app/ourora-connect/id6759134873'],
+      ['Launch post', 'https://x.com/0p3nsky_/status/2055249561841795282'],
+      ['ourora.in', 'https://ourora.in']
     ],
-
-    education: {
-      school: 'International Institute of Information Technology, Pune',
-      degree: 'B.E. in Information Technology',
-      duration: '2025',
-      note: 'CGPA 8.39 / 10'
-    },
-
-    projects: [
-      {
-        id: 'ourora-connect',
-        title: 'Ourora Connect',
-        context: 'Built as founding engineer at Ourora',
-        size: 'xl',
-        metric: { value: '5K+', label: 'downloads on Google Play' },
-        summary: 'A private app for couples. End-to-end encrypted chat, a shared memories vault, nudges and calls. Built and shipped from alpha to the stores.',
-        tags: ['Flutter', 'Riverpod', 'WebRTC', 'E2E Encryption', 'Firebase'],
-        visual: { type: 'video', src: 'images/ourora/demo-loop.mp4', poster: 'images/ourora/demo-poster.jpg', fit: 'contain' },
-        links: [
-          { label: 'App Store', url: 'https://apps.apple.com/us/app/ourora-connect/id6759134873', icon: 'apple' },
-          { label: 'Google Play', url: 'https://play.google.com/store/apps/details?id=com.ourora.connect', icon: 'play' }
-        ],
-        detail: {
-          subtitle: 'Founding Engineer · Ourora Expressions',
-          duration: 'Feb 2026 – Present',
-          highlights: [
-            { value: '5K+', label: 'downloads on Google Play' },
-            { value: '19', label: 'releases since March 2026' },
-            { value: '187', label: 'merged pull requests' }
-          ],
-          description: 'Ourora is one private app made for just the two of you. No public profile, no groups, no forwards. I lead the Flutter app for iOS and Android with the founder, from architecture to store releases.',
-          sections: [
-            {
-              title: 'Why it matters',
-              body: 'Your phone is full of people, and the photos and messages that matter most get lost between them. Ourora gives a couple one space where chat, calls and shared memories are encrypted and private by design.'
-            },
-            {
-              title: 'What I built',
-              items: [
-                'End-to-end encrypted 1:1 messaging with a sixteen-word secure phrase for key recovery.',
-                'Memories: a shared, encrypted photo vault with albums and smart albums.',
-                'WebRTC voice and video calling, one-tap nudges and home-screen widgets.',
-                'Took the codebase from alpha to production: 19 releases and 187 merged pull requests since March 2026.'
-              ]
-            }
-          ],
-          media: [
-            { url: 'images/ourora/demo.mp4', poster: 'images/ourora/demo-poster.jpg', caption: 'Product walkthrough on iPhone and Android' },
-            { url: 'images/ourora/launch-film.mp4', poster: 'images/ourora/launch-poster.jpg', caption: 'Launch film' }
-          ],
-          links: [
-            { label: 'App Store', url: 'https://apps.apple.com/us/app/ourora-connect/id6759134873', icon: 'apple' },
-            { label: 'Google Play', url: 'https://play.google.com/store/apps/details?id=com.ourora.connect', icon: 'play' },
-            { label: 'Launch post', url: 'https://x.com/0p3nsky_/status/2055249561841795282', icon: 'twitter' },
-            { label: 'Website', url: 'https://ourora.in', icon: 'external' }
-          ]
-        }
-      },
-      {
-        id: 'pcbuildsage',
-        title: 'PCBuildSage',
-        size: 'wide',
-        summary: 'Plan a PC in plain language from parts in stock at Indian retailers today. An AI consultant picks parts, code checks compatibility and does the maths.',
-        tags: ['Next.js 15', 'TypeScript', 'Python', 'Crawl4AI', 'SQLite', 'Multi-LLM'],
-        visual: { type: 'pcbs' },
-        links: [
-          { label: 'Live demo', url: 'https://pcbuildsage.onrender.com/', icon: 'external' },
-          { label: 'Source', url: 'https://github.com/ManishModak/pcbuildsage', icon: 'github' }
-        ],
-        detail: {
-          subtitle: 'Open-source AI PC build planner',
-          duration: 'Active development',
-          highlights: [
-            { value: '5+', label: 'Indian retailers scraped' },
-            { value: '2\u00d7', label: 'catalog refreshes a day' },
-            { value: '5', label: 'LLM providers with fallback' }
-          ],
-          description: 'Describe your budget and needs, get builds from parts in stock at Indian retailers, refreshed twice a day, with exact totals and compatibility checked by code, not the AI.',
-          sections: [
-            {
-              title: 'Why I built this',
-              body: 'A chatbot with web search only sees the pages its search happens to find, and it does the maths itself. Indian price-comparison sites see real stock, but you can’t tell them "I already own an RTX 4070, build a quiet PC around it". PCBuildSage does both.'
-            },
-            {
-              title: 'How it works',
-              items: [
-                'Scraper: Crawl4AI and Playwright workers pull listings from retailers like MDComputers, PrimeABGB and Vedant twice a day. A new retailer is one JSON profile, no code.',
-                'Agent harness: tool calling over the live SQLite catalog with fallback across Gemini, OpenRouter, Groq, Ollama or any OpenAI-compatible API.',
-                'Rules engine: deterministic checks for sockets, DDR generation, PSU wattage and physical clearance run before any build is shown. Anything unverified is marked as such.',
-                'Two interfaces: a web wizard and an interactive, scriptable CLI.'
-              ]
-            },
-            {
-              title: 'Privacy',
-              body: 'No accounts and no tracking cookies. Bring your own key: it stays in your browser session and is never stored or logged on the server. Or run everything locally with your own model.'
-            }
-          ],
-          links: [
-            { label: 'Live demo', url: 'https://pcbuildsage.onrender.com/', icon: 'external' },
-            { label: 'GitHub', url: 'https://github.com/ManishModak/pcbuildsage', icon: 'github' }
-          ]
-        }
-      },
-      {
-        id: 'mobilespec',
-        title: 'MobileSpec',
-        context: 'Built for the Arm AI Optimization Challenge 2026',
-        size: 'sm',
-        summary: 'Phase-aware CPU thread tuning for llama.cpp on Arm Android. Doubles sustained decode speed on a mid-range phone.',
-        tags: ['C++', 'Android NDK', 'llama.cpp', 'Vulkan', 'Kotlin'],
-        visual: { type: 'mobilespec' },
-        links: [
-          { label: 'Source', url: 'https://github.com/ManishModak/llama-edge-android', icon: 'github' },
-          { label: 'Video', url: YT('1F8mwah88rA'), icon: 'demo' }
-        ],
-        detail: {
-          subtitle: 'Faster on-device LLM inference on Arm Android',
-          duration: '2026',
-          highlights: [
-            { value: '2.07\u00d7', label: 'faster sustained decode' },
-            { value: '9.4\u00d7', label: 'lower decode variance' },
-            { value: '58%', label: 'cut in p99 time to first token' }
-          ],
-          description: 'An evidence-led execution policy optimizer for llama.cpp on Arm Android. It discovers the CPU topology, measures prefill and decode separately, and removes spin-wait contention on big.LITTLE chips.',
-          sections: [
-            {
-              title: 'Results',
-              items: [
-                'Sustained decode: 5.39 to 11.18 tok/s, 2.07× faster (Llama 3.2 1B Q4_0, Redmi Note 14 5G).',
-                'Decode variance down 9.4×, from 16.1% to 1.71% CV.',
-                'Time to first token p99 cut from 2,319 ms to 965 ms. No change in memory.'
-              ]
-            },
-            {
-              title: 'The insight',
-              body: 'Prefill is compute-bound, so it gets all 8 threads. Decode is memory-bandwidth-bound: two big cores already saturate LPDDR4X, and running 8 threads makes the small cores spin inside ggml_barrier, heating the phone until it throttles. Splitting the policy to pp8 / tg2 removes the contention.'
-            }
-          ],
-          media: [
-            { url: 'images/mobilespec/phase-policy.webp', caption: 'Stock defaults vs phase-aware policy, 15 sustained runs' }
-          ],
-          links: [
-            { label: 'GitHub', url: 'https://github.com/ManishModak/llama-edge-android', icon: 'github' },
-            { label: 'YouTube', url: YT('1F8mwah88rA'), icon: 'demo' }
-          ]
-        }
-      },
-      {
-        id: 'parallax-connect',
-        title: 'Parallax Connect',
-        context: 'Won the Gradient AI Lab hackathon',
-        size: 'sm',
-        summary: 'Your home GPU as a private AI cloud. Flutter app with streaming chat, vision/OCR and web search, tunnelled to a local model.',
-        tags: ['Flutter', 'FastAPI', 'Local LLMs', 'OCR'],
-        visual: { type: 'video', src: 'images/parallax-connect/private_chat.mp4', fit: 'contain' },
-        links: [
-          { label: 'Source', url: 'https://github.com/ManishModak/parallax-connect-mobile', icon: 'github' },
-          { label: 'Video', url: YT('1G5gAEA_tz8'), icon: 'demo' }
-        ],
-        detail: {
-          subtitle: 'Winner · Gradient Build Your Own AI Lab Hackathon',
-          duration: 'Oct – Nov 2025',
-          description: 'A mobile app for local AI with chat, vision/OCR and web search, routing securely between your phone and the model running on your own machine.',
-          sections: [
-            {
-              title: 'Why I built this',
-              body: 'Running open models on your own GPU is powerful, but it pins you to your desk. Parallax Connect is a secure mobile bridge: leave the model running at home and use it from your phone, without a third-party cloud seeing your data.'
-            },
-            {
-              title: 'Architecture',
-              body: '1. Flutter client: SSE chat streaming, camera capture, on-device ML Kit OCR, history export, QR pairing.\n2. FastAPI middleware: search routing, PDF parsing with PyMuPDF, hybrid OCR.\n3. Inference: Parallax or Ollama serving open models on your own hardware, exposed through a password-protected tunnel.'
-            }
-          ],
-          media: [
-            { url: 'images/parallax-connect/Qr_plus_normal_chat.mp4', caption: 'Scan a QR code to pair and start chatting' },
-            { url: 'images/parallax-connect/private_chat.mp4', caption: 'Streaming chat from a local model' },
-            { url: 'images/parallax-connect/settings.mp4', caption: 'Middleware settings and modes' },
-            { url: 'images/parallax-connect/export.mp4', caption: 'Exporting history' },
-            { url: 'images/parallax-connect/architecture.webp', caption: 'System architecture' }
-          ],
-          links: [
-            { label: 'GitHub', url: 'https://github.com/ManishModak/parallax-connect-mobile', icon: 'github' },
-            { label: 'YouTube', url: YT('1G5gAEA_tz8'), icon: 'demo' }
-          ]
-        }
-      },
-      {
-        id: 'black-box',
-        title: 'Black Box',
-        context: 'Graph Hacks 2026 entry, built with Divyam on FalkorDB',
-        size: 'wide',
-        summary: 'Finds warning signs in aircraft maintenance records before an accident. An agent searches one graph of NTSB accidents and FAA reports through MCP tools.',
-        tags: ['FalkorDB', 'MCP', 'TypeScript', 'Next.js', 'three.js'],
-        visual: { type: 'video', src: 'images/blackbox/unroll.mp4', poster: 'images/blackbox/unroll-poster.jpg', fit: 'cover' },
-        links: [
-          { label: 'Source', url: 'https://github.com/divyam2356/GraphsHackathon', icon: 'github' },
-          { label: 'Video', url: YT('knjB0BusVGM'), icon: 'demo' }
-        ],
-        detail: {
-          subtitle: 'Graph Hacks 2026 (FalkorDB × WeMakeDevs) · built with Divyam',
-          duration: 'Oct 2026',
-          highlights: [
-            { value: '225k', label: 'FAA maintenance reports' },
-            { value: '4,235', label: 'NTSB accident investigations' },
-            { value: '26', label: 'MCP tools, each a fixed Cypher query' }
-          ],
-          description: 'Black Box joins public NTSB accident data and FAA maintenance reports in one FalkorDB graph, so an investigator or an agent can ask: before this accident, did the aircraft or its fleet report trouble at that spot? It shows warning signs worth a review, never causes.',
-          sections: [
-            {
-              title: 'The case: Southwest 812',
-              body: 'In April 2011 a Southwest 737 lost a five-foot strip of its roof at 34,000 feet. A year earlier, mechanics on the same aircraft had reported two cracked clips on stringer S-4L, one of them 24 inches from where the skin later tore. Across the fleet, 737 Classics reporting skin cracks on stringer 4 went from 9 to 18 to 31 aircraft between 2008 and 2010. S-4L wasn’t the line with the most cracks, but by rise it ranked 2nd of 37, three months before the accident.'
-            },
-            {
-              title: 'How it works',
-              items: [
-                'One graph of about 250k nodes and 490k edges: reports, accidents, aircraft and locations, joined by tail number and by place on the aircraft, down to a stringer and a 20-inch section.',
-                'The agent never writes Cypher. It calls 26 MCP tools, each a fixed query: multi-hop joins, shortest paths, connected components, full-text search, and a time filter that hides everything after the investigation date.',
-                'The Board: a crack heat map on a 3D 737 drawn in three.js that unrolls into a flat map, a date slider, every agent call with its Cypher and timing, and an evidence graph.',
-                'People stay in charge. The agent can draft a failure mode with its evidence, but it has no tool to approve one. A person decides, and who, when and why are stored in the graph.'
-              ]
-            },
-            {
-              title: 'Testing it honestly',
-              body: 'One case proves nothing, so we backtested every NTSB mechanical event that had earlier reports. A naive match looked 2.87× better than chance. Closing two leaks, the event’s own report and each aircraft family reporting the same systems, dropped it to 0.88×, no better than chance. So Black Box hands a person leads to check, not predictions.'
-            }
-          ],
-          media: [
-            { url: 'images/blackbox/unroll.mp4', poster: 'images/blackbox/unroll-poster.jpg', caption: 'Skin-crack reports on a 3D 737, unrolled into the fleet map' },
-            { url: 'images/blackbox/replay.mp4', caption: 'Fleet replay: each frame is the 12 months before the date, up to the accident' },
-            { url: 'images/blackbox/board.webp', caption: 'The Board: crack map, an agent run with every MCP call, and the evidence graph' },
-            { url: 'images/blackbox/story-backtest.webp', caption: 'Backtest against 1,000 shuffles: once the leaks are closed, the lift is gone' },
-            { url: 'images/blackbox/story-approval.webp', caption: 'The agent drafts a failure mode, only a person can approve it' }
-          ],
-          links: [
-            { label: 'GitHub', url: 'https://github.com/divyam2356/GraphsHackathon', icon: 'github' },
-            { label: 'YouTube', url: YT('knjB0BusVGM'), icon: 'demo' }
-          ]
-        }
-      },
-      {
-        id: 'necro-pet',
-        title: 'Necro-Pet',
-        context: 'Built for Kiroween 2025',
-        size: 'wide',
-        summary: 'A desktop pet that lives on your commits. File saves feed it, neglect kills it, and it haunts you.',
-        tags: ['Electron', 'React', 'TypeScript', 'MCP'],
-        visual: { type: 'video', src: 'images/necro-pet/demo-optimized.mp4', fit: 'cover' },
-        links: [
-          { label: 'Source', url: 'https://github.com/ManishModak/necro-pet', icon: 'github' },
-          { label: 'Video', url: YT('VSRB3CIGBws'), icon: 'demo' }
-        ],
-        detail: {
-          title: 'Necro-Pet: Undead Coding Companion',
-          subtitle: 'Desktop virtual pet',
-          duration: 'Dec 2025 – Jan 2026',
-          description: 'A desktop virtual pet that gamifies coding: file saves feed it, neglect causes it to die.',
-          sections: [
-            {
-              title: 'How it works',
-              body: '1. Electron + React overlay renders an 8-bit companion with CRT scanlines.\n2. A file-watcher daemon turns saves and commits into food and XP.\n3. An Open-Meteo MCP integration syncs the pet’s world with your real weather.'
-            }
-          ],
-          media: [
-            { url: 'images/necro-pet/demo-optimized.mp4', caption: 'Necro-Pet on the desktop' },
-            { url: 'images/necro-pet/egg.mp4', caption: 'Egg: waiting for your first saves' },
-            { url: 'images/necro-pet/larva.mp4', caption: 'Larva' },
-            { url: 'images/necro-pet/beast.mp4', caption: 'Beast: evolved through high activity' },
-            { url: 'images/necro-pet/ghost.mp4', caption: 'Ghost: stop saving and it haunts you' }
-          ],
-          links: [
-            { label: 'GitHub', url: 'https://github.com/ManishModak/necro-pet', icon: 'github' },
-            { label: 'YouTube', url: YT('VSRB3CIGBws'), icon: 'demo' }
-          ]
-        }
-      }
+    media: [
+      { url: 'images/ourora/demo.mp4', poster: 'images/ourora/demo-poster.jpg', caption: 'Product walkthrough on iPhone and Android' },
+      { url: 'images/ourora/launch-film.mp4', poster: 'images/ourora/launch-poster.jpg', caption: 'Launch film' }
     ],
-
-    // Compact list under the grid. Only public links: private repos 404 for visitors.
-    moreBuilds: [
-      { title: 'Gestalt', description: 'A design memory layer that keeps AI-generated UI on your design system.', label: 'Video', url: YT('GLRwsT3wRa4') },
-      { title: 'UpcycleAI', description: 'Six Gemini models turn recyclables into DIY projects. Gemini 3 hackathon.', label: 'Video', url: YT('K6ifq7mveio') },
-      { title: 'MT7902 Linux driver', description: 'WiFi and Bluetooth for the MediaTek MT7902 card on Linux, packaged with DKMS.', label: 'GitHub', url: 'https://github.com/ManishModak/mt7902_driver' },
-      { title: 'Data Hive', description: 'Reverse-engineered a browser extension to run headless in Docker.', label: 'GitHub', url: 'https://github.com/ManishModak/data_hive' },
-      { title: 'Smart India Hackathon 2023', description: 'Disaster management app with Flutter and Firebase.', label: 'GitHub', url: 'https://github.com/ManishModak/Smart-India-Hackathon-2023' }
+    sections: [
+      { title: 'Why it matters', body: 'Your phone is full of people, and the photos and messages that matter most get lost between them. Ourora gives a couple one space of their own.' },
+      { title: 'What I built', items: ['Client-side encryption for messages and media.', 'Live chat state over WebSockets.', 'Push notifications and background sync.'] },
+      { title: 'What we shipped together', items: ['End-to-end encrypted chat, with a sixteen-word phrase to recover your keys.', 'Memories, a shared encrypted photo vault with albums.', 'Voice and video calls, nudges and home-screen widgets.'] }
     ]
-  };
-
-  function normalizeItem(item) {
-    const detail = item.detail || {};
-    return {
-      ...detail,
-      ...item,
-      category: 'project',
-      title: detail.title || item.title,
-      subtitle: detail.subtitle || item.context || '',
-      duration: detail.duration || '',
-      description: detail.description || item.summary || '',
-      sections: detail.sections || [],
-      media: detail.media || [],
-      links: detail.links || item.links || []
-    };
+  },
+  {
+    id: 'mobilespec',
+    title: 'MobileSpec',
+    lead: 'Faster on-device AI on Arm phones, by giving each phase of llama.cpp the threads it can use.',
+    about: 'Built for the Arm AI Optimization Challenge 2026. C++, Android NDK, llama.cpp, Vulkan and Kotlin.',
+    highlights: [['2.07\u00d7', 'faster sustained decode'], ['9.4\u00d7', 'steadier decode speed'], ['965 ms', 'slowest first token, was 2,319 ms']],
+    links: [['GitHub', 'https://github.com/ManishModak/llama-edge-android'], ['Video', 'https://youtu.be/1F8mwah88rA']],
+    media: [{ url: 'images/mobilespec/phase-policy.webp', caption: 'Stock defaults against the phase-aware policy, 15 sustained runs each' }],
+    sections: [
+      { title: 'The insight', body: 'Reading the prompt is limited by compute, so it gets all 8 threads. Writing the answer is limited by memory: two big cores already saturate it, and eight make the small cores spin, heating the phone until it throttles. So it reads with 8 threads and writes with 2.' },
+      { title: 'The result', body: 'From 5.39 to 11.18 tokens per second with Llama 3.2 1B (Q4_0) on a Redmi Note 14 5G, 15 runs each, using no more memory.' }
+    ]
+  },
+  {
+    id: 'parallax-connect',
+    title: 'Parallax Connect',
+    lead: 'Leave the model running at home and use it from your phone, without a third-party cloud seeing your data.',
+    about: 'Won Gradient\u2019s Build Your Own AI Lab hackathon, 2025. Flutter, FastAPI, on-device OCR and local LLMs.',
+    links: [['GitHub', 'https://github.com/ManishModak/parallax-connect-mobile'], ['Video', 'https://youtu.be/1G5gAEA_tz8']],
+    media: [
+      { url: 'images/parallax-connect/Qr_plus_normal_chat.mp4', caption: 'Scan a QR code to pair, then chat' },
+      { url: 'images/parallax-connect/private_chat.mp4', caption: 'Streaming chat from a local model' },
+      { url: 'images/parallax-connect/settings.mp4', caption: 'Middleware settings and modes' },
+      { url: 'images/parallax-connect/export.mp4', caption: 'Exporting history' },
+      { url: 'images/parallax-connect/architecture.webp', caption: 'System architecture' }
+    ],
+    sections: [
+      { title: 'Why I built this', body: 'Running open models on your own GPU is powerful, but it pins you to your desk.' },
+      { title: 'How it works', items: [
+        'The Flutter app pairs by QR code, streams chat and reads text from photos on the phone.',
+        'A FastAPI layer handles web search, PDFs and heavier OCR.',
+        'Parallax or Ollama runs the model on your machine, behind a password-protected tunnel.'
+      ] }
+    ]
+  },
+  {
+    id: 'black-box',
+    title: 'Black Box',
+    lead: 'Before this accident, did the aircraft or its fleet report trouble at that spot?',
+    about: 'Our Graph Hacks 2026 entry, built with Divyam. FalkorDB, MCP, TypeScript, Next.js and three.js.',
+    highlights: [['225k', 'FAA maintenance reports'], ['4,235', 'NTSB investigations'], ['26', 'MCP tools for the agent']],
+    links: [['GitHub', 'https://github.com/divyam2356/GraphsHackathon'], ['Video', 'https://youtu.be/knjB0BusVGM']],
+    media: [
+      { url: 'images/blackbox/unroll.mp4', poster: 'images/blackbox/unroll-poster.jpg', caption: 'Skin-crack reports on a 3D 737, unrolled into the fleet map' },
+      { url: 'images/blackbox/replay.mp4', caption: 'Fleet replay: each frame is the 12 months before the date, up to the accident' },
+      { url: 'images/blackbox/board.webp', caption: 'The Board: crack map, an agent run with every MCP call, and the evidence graph' },
+      { url: 'images/blackbox/story-backtest.webp', caption: 'Backtest against 1,000 shuffles: once the leaks are closed, the lift is gone' },
+      { url: 'images/blackbox/story-approval.webp', caption: 'The agent drafts a failure mode, only a person can approve it' }
+    ],
+    sections: [
+      { title: 'The case: Southwest 812', body: 'In April 2011 a Southwest 737 lost a five-foot strip of its roof at 34,000 feet. A year earlier, mechanics on the same aircraft had reported two cracked clips on one line of the fuselage, one of them 24 inches from where the skin later tore.' },
+      { title: 'How it works', items: [
+        'Reports, accidents, aircraft and locations sit in one graph, joined by tail number and by place on the aircraft.',
+        'The agent never writes its own queries. It calls 26 fixed tools, and a time filter hides everything after the investigation date.',
+        'It can draft a failure mode with evidence. Only a person can approve one.'
+      ] },
+      { title: 'Testing it honestly', body: 'A naive backtest looked 2.87\u00d7 better than chance. We closed two leaks and it fell to 0.88\u00d7, no better than chance. So Black Box hands a person leads to check, not predictions.' }
+    ]
+  },
+  {
+    id: 'pcbuildsage',
+    title: 'PCBuildSage',
+    lead: 'Describe your budget and needs. Get builds from parts in stock at Indian retailers, with totals and compatibility checked by code, not the AI.',
+    about: 'Open source, in active development. Next.js, TypeScript, Python, Crawl4AI and SQLite.',
+    highlights: [['5+', 'Indian retailers'], ['2\u00d7', 'catalog refreshes a day']],
+    links: [['Try it', 'https://pcbuildsage.onrender.com/'], ['GitHub', 'https://github.com/ManishModak/pcbuildsage']],
+    media: [
+      { url: 'images/pcbuildsage/home.webp', caption: 'The live site' },
+      { url: 'images/pcbuildsage/builds.mp4', caption: 'Two example builds, with the shops, prices and checks' }
+    ],
+    sections: [
+      { title: 'Why I built this', body: 'A chatbot only sees the pages its search finds, and does the maths itself. Price-comparison sites see real stock, but you can\u2019t tell them \u201cI already own an RTX 4070, build a quiet PC around it\u201d. PCBuildSage does both.' },
+      { title: 'How it works', items: [
+        'Scrapers pull listings twice a day. A new retailer is one JSON profile, no code.',
+        'The model searches that catalog through tools, with fallback across Gemini, OpenRouter, Groq and Ollama.',
+        'Fixed rules check sockets, memory, wattage and clearance before any build is shown. Anything unverified says so.'
+      ] },
+      { title: 'Privacy', body: 'No accounts and no tracking cookies. Your API key stays in your browser session and is never stored on the server.' }
+    ]
+  },
+  {
+    id: 'necro-pet',
+    title: 'Necro-Pet',
+    lead: 'A desktop pet that lives on your commits. File saves feed it, neglect kills it, and then it haunts you.',
+    about: 'Built for Kiroween 2025. Electron, React, TypeScript and MCP.',
+    links: [['GitHub', 'https://github.com/ManishModak/necro-pet'], ['Video', 'https://youtu.be/VSRB3CIGBws']],
+    media: [
+      { url: 'images/necro-pet/demo-optimized.mp4', caption: 'Necro-Pet on the desktop' },
+      { url: 'images/necro-pet/egg.mp4', caption: 'Egg: waiting for your first saves' },
+      { url: 'images/necro-pet/larva.mp4', caption: 'Larva' },
+      { url: 'images/necro-pet/beast.mp4', caption: 'Beast: evolved through high activity' },
+      { url: 'images/necro-pet/ghost.mp4', caption: 'Ghost: stop saving and it haunts you' }
+    ],
+    sections: [
+      { title: 'How it works', items: [
+        'An 8-bit companion floats over your desktop.',
+        'A file watcher turns saves and commits into food and XP.',
+        'Its world has your real weather, through an Open-Meteo MCP server.'
+      ] }
+    ]
   }
-
-  const detailById = {};
-  PORTFOLIO_DATA.projects.forEach((item) => {
-    if (item.detail) detailById[item.id] = normalizeItem(item);
-  });
-
-  window.PORTFOLIO_DATA = PORTFOLIO_DATA;
-  window.PROJECT_DETAILS = detailById;
-})();
+];

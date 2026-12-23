@@ -21,6 +21,9 @@
  * Case studies get a sign-off instead: a strip above "Next case study" where one
  * creature at a time swims towards the next one.
  *
+ * Sharks near the screen are published as window.SEA_THREATS (screen pixels) so the
+ * shoal in js/shoal.js can scatter from them. One shark always patrols the hero.
+ *
  * Off with reduced motion or without WebGL2. Pauses while the tab is hidden or a
  * case study covers the page.
  */
@@ -34,8 +37,9 @@ const CELL_W = 7; // glyph cell, CSS px
 const CELL_H = 10;
 const FONT_PX = 10;
 const RAMP = '.:-=+*#%@'; // light to dense
-const COLOR = new THREE.Color('#eef0f3');
-const OPACITY = 0.75; // below 1 so text stays clearly in front
+const COLOR = new THREE.Color('#ffffff');
+const OPACITY = 0.5; // under the hero, where the shark is part of the show
+const OPACITY_BELOW = 0.26; // further down, where creatures pass behind text
 const FRAME_MS = 1000 / 30; // glyphs snap to cells, so 30 fps already reads smooth
 const SCROLL_FRAME_MS = 1000 / 60; // while scrolling, keep up with the page
 const PARALLAX = 0.5; // the sea moves at this fraction of the page's scroll (at z = 0)
@@ -64,7 +68,7 @@ const SPECIES = {
   jellyfish: { make: makeJellyfish, length: 3, speed: 0.9, depth: [-6, 4], bank: 0, vertical: 'up', drift: 0.2, zone: [0.35, 1] },
   manta: { make: makeManta, length: 7, speed: 1.7, depth: [-9, 0], bank: 0.3, vertical: 'either', drift: 0.5, zone: [0.25, 0.8] },
   turtle: { make: makeTurtle, length: 4.5, speed: 1.4, depth: [-5, 3], bank: 0.25, vertical: 'either', drift: 0.6, zone: [0, 0.5] },
-  school: { make: makeSchool, length: 5.5, speed: 2.4, depth: [-3, 6], bank: 0.35, zone: [0, 0.45], prey: true }
+  school: { make: makeSchool, length: 5.5, speed: 2.4, depth: [-3, 6], bank: 0.35, zone: [2, 2], prey: true } // case study strip only: js/shoal.js is the page's school
 };
 
 if (canvas && !reduceMotion && hasWebGL()) {
@@ -154,7 +158,7 @@ async function start() {
     const floor = floorFor(page);
     const perScreen = THREE.MathUtils.clamp((window.innerWidth * window.innerHeight) / 450000, 2.5, 3);
     const spacing = (2 * halfH) / perScreen;
-    const recent = [];
+    const recent = ['shark']; // the hero has its own, below
     for (let y = top - spacing * (0.3 + 0.3 * Math.random()); y > floor + spacing * 0.6; y -= spacing * (0.8 + 0.4 * Math.random())) {
       const kind = pickKind((top - y) / (top - floor), recent);
       recent.unshift(kind);
@@ -170,6 +174,16 @@ async function start() {
       scene.add(creature.group);
       creatures.push(creature);
     }
+
+    // The hero's own shark, sent through the name once it has had time to form.
+    const patrol = new Creature('shark', view);
+    patrol.size = SPECIES.shark.length * 1.35 * view.scale;
+    patrol.group.scale.setScalar(patrol.size);
+    patrol.launch(view, 0.12 * halfH, false, 1);
+    patrol.parked = 5;
+    patrol.rest = 9;
+    scene.add(patrol.group);
+    creatures.push(patrol);
 
     placeSeabed(floor);
   }
@@ -271,6 +285,7 @@ async function start() {
       }
       creature.group.visible = near && !creature.parked;
     }
+    publishThreats();
     for (let i = inks.length - 1; i >= 0; i--) {
       if (inks[i].update(dt)) continue;
       scene.remove(inks[i].group);
@@ -279,7 +294,24 @@ async function start() {
     }
     seabed?.update(dt, view);
 
-    glyphs.draw(scene, camera);
+    const past = THREE.MathUtils.clamp(window.scrollY / window.innerHeight, 0, 1);
+    glyphs.draw(scene, camera, THREE.MathUtils.lerp(OPACITY, OPACITY_BELOW, past));
+  }
+
+  // Where each shark on screen is, in CSS pixels: r is half its body length.
+  function publishThreats() {
+    const threats = [];
+    for (const { position, size, velocity, spec, group } of creatures) {
+      if (!spec.predator || !group.visible) continue;
+      const { halfW, halfH } = view.extent(position.z);
+      threats.push({
+        x: (position.x / halfW * 0.5 + 0.5) * window.innerWidth,
+        y: (0.5 - (position.y - view.cameraY) / halfH * 0.5) * window.innerHeight,
+        r: (size / halfH) * window.innerHeight * 0.25,
+        dir: Math.sign(velocity.x)
+      });
+    }
+    window.SEA_THREATS = threats;
   }
 
   // Animate only when someone can see it: tab visible and no case study covering the page.
@@ -389,7 +421,7 @@ function startSignoff() {
   });
 
   // Each case study render brings a fresh slot: move the canvas in and start over.
-  new MutationObserver(() => {
+  const takeSlot = () => {
     const next = detailBody.querySelector('.cs-signoff');
     if (!next || next === slot) return;
     if (!glyphs) {
@@ -403,7 +435,9 @@ function startSignoff() {
     resize();
     clear();
     restIn = 0.4;
-  }).observe(detailBody, { childList: true });
+  };
+  new MutationObserver(takeSlot).observe(detailBody, { childList: true });
+  takeSlot(); // a direct link opens a case study before this runs
 
   window.addEventListener('resize', resize, { passive: true });
   document.addEventListener('visibilitychange', updateRunState);
@@ -477,7 +511,8 @@ function createGlyphRenderer(canvas) {
       camera.aspect = view.aspect;
       camera.updateProjectionMatrix();
     },
-    draw(scene, camera) {
+    draw(scene, camera, opacity = OPACITY) {
+      ascii.uniforms.uOpacity.value = opacity;
       renderer.setRenderTarget(target);
       renderer.render(scene, camera);
       renderer.setRenderTarget(null);
@@ -821,7 +856,7 @@ class Creature {
 
     // Lap over once it has swum out past the far end: rest a moment, then go again.
     if (!this.hold && this.unseen > 0.4 && this.along() > this.reach - this.size) {
-      this.parked = 0.5 + Math.random() * 2.5;
+      this.parked = this.rest ?? 0.5 + Math.random() * 2.5;
     }
   }
 
@@ -842,7 +877,7 @@ function pickKind(f, recent) {
   const here = Object.keys(SPECIES).filter((kind) => f >= SPECIES[kind].zone[0] && f <= SPECIES[kind].zone[1]);
   const fresh = here.filter((kind) => !recent.includes(kind));
   const pool = fresh.length ? fresh : here.filter((kind) => kind !== recent[0]);
-  return pool[Math.floor(Math.random() * pool.length)] ?? 'school';
+  return pool[Math.floor(Math.random() * pool.length)] ?? 'shark';
 }
 
 /* ---------- Mesh building ---------- */
