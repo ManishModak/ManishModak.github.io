@@ -1,0 +1,531 @@
+/* ============================================
+   One zoom through black. js/through.js sizes every .world to the window and moves it with
+   the camera; positions here are inside that frame. --u scales type to the window.
+   The first part is the plain page people get without JavaScript.
+   ============================================ */
+
+@font-face {
+  font-family: 'League Spartan';
+  src: url('../fonts/league-spartan.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --ink: #ffffff;
+  --ink-soft: #b9b9bd;
+  --line: #3a3a3e;
+  --font: 'League Spartan', 'Century Gothic', Futura, system-ui, sans-serif;
+  --gutter: clamp(22px, 5.5vw, 130px);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --u: 1;
+}
+
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  background: #000;
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font);
+  font-size: 1.25rem;
+  line-height: 1.32;
+  color: var(--ink);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2 {
+  font-weight: 600;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: 3.3em;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: #77777c;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color 0.2s;
+}
+
+a:hover {
+  text-decoration-color: currentColor;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 5px;
+  border-radius: 3px;
+}
+
+img,
+video {
+  display: block;
+  max-width: 100%;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em 1.3em;
+  font-weight: 600;
+}
+
+/* ---------- Plain page ---------- */
+.world {
+  padding: 9vh var(--gutter);
+}
+
+.world:focus {
+  outline: none;
+}
+
+.big-type {
+  display: block;
+  font-size: 15vw;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 0.85;
+}
+
+.big-type span {
+  display: block;
+}
+
+.big-type i {
+  font-style: normal;
+}
+
+:is(.through, .still):not(.wide) .big-type i {
+  display: block;
+}
+
+.footage {
+  max-height: 70vh;
+  margin-bottom: 1.5em;
+}
+
+.text,
+.about-lead {
+  display: grid;
+  gap: 1.05em;
+}
+
+.text p:not(.links) {
+  max-width: 26em;
+}
+
+.nav {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 5;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1.5em;
+  padding: 20px var(--gutter);
+  font-size: 1.0625rem;
+  line-height: 1.2;
+}
+
+.nav a {
+  text-decoration-color: transparent;
+}
+
+.nav a:hover {
+  text-decoration-color: currentColor;
+}
+
+.nav-home {
+  font-weight: 600;
+}
+
+/* White over black, black over white: readable whatever flies past underneath. */
+.through .nav {
+  mix-blend-mode: difference;
+}
+
+.nav nav {
+  display: flex;
+  gap: clamp(14px, 1.9vw, 34px);
+}
+
+.nav nav a {
+  color: #98989c;
+  transition: color 0.2s;
+}
+
+.nav nav a:hover,
+.nav nav a[aria-current] {
+  color: #fff;
+}
+
+.nav-zoom {
+  min-width: 7.6em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.nav-toggle {
+  display: none;
+  font-weight: 600;
+}
+
+.still .nav {
+  position: absolute;
+}
+
+.still .nav-zoom {
+  display: none;
+}
+
+/* ---------- The zoom ---------- */
+.through .space {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100svh;
+  overflow: visible;
+}
+
+.space-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100lvh;
+}
+
+.through .world,
+.still .world {
+  position: relative;
+  width: var(--w);
+  height: var(--h);
+  padding: 0;
+  overflow: hidden;
+  font-size: calc(var(--u) * 20px);
+}
+
+.through .world {
+  position: absolute;
+  inset: 0 auto auto 0;
+  overflow: visible;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.through .over-door,
+.through .over-door #email {
+  cursor: zoom-in;
+}
+
+.through .world:not(.is-here) * {
+  pointer-events: none;
+}
+
+.through .is-here :is(.text, .race, .hero-foot, .links, a, button) {
+  pointer-events: auto;
+}
+
+.still .world canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The canvas draws the footage and the big letters; these stay for readers and selection. */
+:is(.through, .still) .footage {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+:is(.through, .still) .big-type {
+  position: absolute;
+  color: transparent;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+:is(.through, .still) .big-type::selection,
+:is(.through, .still) .big-type ::selection {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+:is(.through, .still) :is(.text, .race, .hero-foot, #contact h2, #contact .links) {
+  position: absolute;
+}
+
+:is(.through, .still) .hero-foot {
+  inset: auto var(--gutter) calc(var(--h) * 0.045);
+}
+
+.hero-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.9em 2em;
+  font-size: 1.15em;
+}
+
+:is(.through, .still) .text {
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: calc(var(--h) * 0.045);
+}
+
+.wide .text {
+  right: auto;
+  bottom: auto;
+  top: 51%;
+  width: calc(var(--w) * 0.29);
+  transform: translateY(-50%);
+}
+
+.wide #parallax .text {
+  left: calc(var(--w) * 0.715);
+  width: calc(var(--w) * 0.235);
+}
+
+.wide #necropet .text {
+  left: calc(var(--w) * 0.63);
+}
+
+.wide #blackbox .text {
+  right: var(--gutter);
+  width: auto;
+  top: auto;
+  bottom: calc(var(--h) * 0.06);
+  transform: none;
+  grid-template-columns: 1fr auto auto;
+  align-items: end;
+  gap: 1em 3em;
+}
+
+.wide #blackbox .text p:not(.links) {
+  max-width: 24em;
+}
+
+/* ---------- MobileSpec: the same words written at the two measured speeds ---------- */
+.race {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9em 2.2em;
+  right: var(--gutter);
+}
+
+.race h3 {
+  font-size: 1em;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.race h3 span {
+  display: block;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.race-lane p {
+  margin-top: 0.7em;
+  line-height: 1.32;
+  text-wrap: wrap;
+}
+
+.race-lane .todo {
+  visibility: hidden;
+}
+
+.race-again {
+  grid-column: 1 / -1;
+  justify-self: start;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: #77777c;
+  text-underline-offset: 0.2em;
+}
+
+.race-again:hover {
+  text-decoration-color: currentColor;
+}
+
+/* ---------- About ---------- */
+.roles {
+  list-style: none;
+}
+
+.roles li {
+  display: grid;
+  grid-template-columns: 7em 1fr auto;
+  gap: 0 1em;
+  padding: 0.6em 0;
+  border-top: 1px solid var(--line);
+}
+
+.roles span,
+.also {
+  color: var(--ink-soft);
+}
+
+.roles strong {
+  font-weight: 600;
+}
+
+.roles em {
+  font-style: normal;
+}
+
+sup {
+  font-size: 0.62em;
+  line-height: 0;
+}
+
+.also a {
+  color: var(--ink);
+}
+
+.wide #about .text {
+  right: var(--gutter);
+  width: auto;
+  grid-template-columns: 0.36fr 0.55fr;
+  grid-template-rows: auto auto;
+  justify-content: space-between;
+  top: auto;
+  bottom: calc(var(--h) * 0.09);
+  transform: none;
+  gap: 1.4em 0;
+}
+
+.wide #about .roles {
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: end;
+}
+
+/* ---------- Contact ---------- */
+#contact h2 {
+  font-size: 2em;
+}
+
+#contact .links {
+  right: var(--gutter);
+  font-size: 1.15em;
+}
+
+
+/* ---------- Tall and small windows ---------- */
+html:not(.wide) h2 {
+  font-size: 2.2em;
+}
+
+html:not(.wide) .text,
+html:not(.wide) .about-lead {
+  gap: 0.7em;
+}
+
+html:not(.wide) .hero-foot {
+  font-size: 1.05em;
+}
+
+html:not(.wide) .world {
+  line-height: 1.26;
+}
+
+html:not(.wide) :is(.race, #about .text) {
+  font-size: 0.8em;
+}
+
+html:not(.wide) #about h2 {
+  font-size: 2.6em;
+}
+
+html:not(.wide) .roles li {
+  grid-template-columns: 6.6em 1fr;
+  padding: 0.42em 0;
+}
+
+html:not(.wide) .roles li > :last-child {
+  grid-column: 2;
+  justify-self: start;
+}
+
+html:not(.wide) #contact h2 {
+  font-size: 1.6em;
+}
+
+@media (max-width: 1099px) {
+  .nav-toggle {
+    display: block;
+  }
+
+  .nav-zoom {
+    order: 1;
+    flex: 1;
+  }
+
+  .nav-toggle {
+    order: 2;
+  }
+
+  .nav nav {
+    display: none;
+  }
+
+  .nav-open .nav {
+    mix-blend-mode: normal;
+  }
+
+  .nav-open .nav nav {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.28em;
+    padding: 70px var(--gutter) 30px;
+    background: #000;
+    font-size: min(2.3rem, 7.6vh);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .nav-open .nav nav a {
+    color: #fff;
+    align-self: start;
+  }
+}
