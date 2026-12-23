@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<!-- Written by scripts/build-case-pages.mjs from js/project-details.js. Edit those. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MobileSpec, Manish Modak</title>
+  <meta name="description" content="Faster on-device AI on Arm phones, by giving each phase of llama.cpp the threads it can use.">
+  <meta name="author" content="Manish Modak">
+  <meta name="theme-color" content="#000000">
+  <script src="../../editorial/js/theme.js"></script>
+  <link rel="icon" href="../../images/favicon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://manishmodak.github.io/projects/mobilespec/">
+
+  <meta property="og:title" content="MobileSpec, Manish Modak">
+  <meta property="og:description" content="Faster on-device AI on Arm phones, by giving each phase of llama.cpp the threads it can use.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://manishmodak.github.io/projects/mobilespec/">
+  <meta property="og:image" content="https://manishmodak.github.io/images/mobilespec/phase-policy.webp">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="680">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="preload" href="../../fonts/space-grotesk-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../css/case-study.css">
+  <link rel="stylesheet" href="../../editorial/css/style.css">
+  <link rel="stylesheet" href="../../editorial/css/detail.css">
+</head>
+<body class="case-page">
+  <header class="nav">
+    <a class="case-home" href="../../editorial/">Manish Modak</a>
+    <nav aria-label="Primary">
+      <a href="../../editorial/#work">Work</a>
+      <a href="../../editorial/#contact">Contact</a>
+    </nav>
+    <button type="button" class="theme-toggle" data-theme-toggle hidden></button>
+  </header>
+
+  <main>
+    <article class="cs">
+      <h1 class="cs-title">MobileSpec</h1>
+      <p class="cs-lead">Faster on-device AI on Arm phones, by giving each phase of llama.cpp the threads it can use.</p>
+      <p class="cs-about">Built for the Arm AI Optimization Challenge 2026. C++, Android NDK, llama.cpp, Vulkan and Kotlin.</p>
+      <p class="links">
+        <a href="https://github.com/ManishModak/llama-edge-android" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/ManishModak/llama-edge-android/tree/main/benchmarks/results/20260807-real-generation" target="_blank" rel="noopener">Raw benchmark data</a>
+        <a href="https://youtu.be/1F8mwah88rA" target="_blank" rel="noopener">Video</a>
+      </p>
+      <dl class="cs-highlights">
+        <div><dt>faster sustained decode</dt><dd>2.07×</dd></div>
+        <div><dt>steadier decode speed</dt><dd>9.4×</dd></div>
+        <div><dt>slowest first token, was 2,319 ms</dt><dd>965 ms</dd></div>
+      </dl>
+      <div class="cs-stage">
+        <figure style="--ar: 1.8824">
+          <div class="cs-stage-screen sized"><a href="../../images/mobilespec/phase-policy.webp"><img src="../../images/mobilespec/phase-policy.webp" width="1280" height="680" fetchpriority="high" decoding="async" alt="Stock defaults against the phase-aware policy, 15 sustained runs each"></a></div>
+          <figcaption class="cs-stage-caption">Stock defaults against the phase-aware policy, 15 sustained runs each</figcaption>
+        </figure>
+      </div>
+      <section class="cs-section">
+        <h2>The insight</h2>
+        <p>Reading the prompt is limited by compute, so it gets all 8 threads. Writing the answer is limited by memory: two big cores already saturate it, and eight make the small cores spin, heating the phone until it throttles. So it reads with 8 threads and writes with 2.</p>
+      </section>
+      <section class="cs-section">
+        <h2>The result</h2>
+        <p>From 5.39 to 11.18 tokens per second with Llama 3.2 1B (Q4_0) on a Redmi Note 14 5G, 15 runs each, using no more memory.</p>
+      </section>
+      <a class="cs-next" href="../parallax-connect/">Next<strong>Parallax Connect</strong></a>
+    </article>
+  </main>
+</body>
+</html>

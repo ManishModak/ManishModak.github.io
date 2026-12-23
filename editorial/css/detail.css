@@ -1,0 +1,62 @@
+/* The case study page in this design; the page itself is ../../css/case-study.css. */
+:root {
+  --cs-ground: var(--ground);
+  --cs-accent: var(--mint);
+  --cs-tracking: -0.045em;
+}
+
+.cs-title {
+  margin-left: -0.05em;
+}
+
+.cs-highlights dd,
+.cs-next strong {
+  font-family: var(--display);
+}
+
+.cs-highlights dd {
+  letter-spacing: -0.02em;
+  font-kerning: none;
+}
+
+.cs-highlights dt {
+  max-width: 17em;
+}
+
+/* The same case study as a page of its own (../../projects/, no JavaScript needed). */
+.case-home {
+  font: 700 1.3rem/1 var(--display);
+  letter-spacing: -0.045em;
+  text-decoration-color: transparent;
+}
+
+.case-page main {
+  padding: clamp(28px, 5vw, 72px) var(--gutter) 96px;
+}
+
+.case-page .cs-stage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px 32px;
+}
+
+.case-page .cs-stage figure {
+  flex: 0 1 auto;
+  width: min(100%, var(--stage-h) * var(--ar));
+}
+
+@media (min-width: 861px) {
+  .case-page .cs-stage figure:not(:first-child) {
+    width: min(50% - 16px, var(--stage-h) * var(--ar));
+  }
+}
+
+.case-page .cs-stage-screen {
+  --ar: inherit;
+  width: 100%;
+}
+
+.case-page .cs-next {
+  margin-top: 96px;
+  text-decoration: none;
+}

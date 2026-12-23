@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<!-- Written by scripts/build-case-pages.mjs from js/project-details.js. Edit those. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Black Box, Manish Modak</title>
+  <meta name="description" content="Before this accident, did the aircraft or its fleet report trouble at that spot?">
+  <meta name="author" content="Manish Modak">
+  <meta name="theme-color" content="#000000">
+  <script src="../../editorial/js/theme.js"></script>
+  <link rel="icon" href="../../images/favicon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://manishmodak.github.io/projects/black-box/">
+
+  <meta property="og:title" content="Black Box, Manish Modak">
+  <meta property="og:description" content="Before this accident, did the aircraft or its fleet report trouble at that spot?">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://manishmodak.github.io/projects/black-box/">
+  <meta property="og:image" content="https://manishmodak.github.io/images/blackbox/unroll-poster.webp">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="675">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="preload" href="../../fonts/space-grotesk-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../css/case-study.css">
+  <link rel="stylesheet" href="../../editorial/css/style.css">
+  <link rel="stylesheet" href="../../editorial/css/detail.css">
+</head>
+<body class="case-page">
+  <header class="nav">
+    <a class="case-home" href="../../editorial/">Manish Modak</a>
+    <nav aria-label="Primary">
+      <a href="../../editorial/#work">Work</a>
+      <a href="../../editorial/#contact">Contact</a>
+    </nav>
+    <button type="button" class="theme-toggle" data-theme-toggle hidden></button>
+  </header>
+
+  <main>
+    <article class="cs">
+      <h1 class="cs-title">Black Box</h1>
+      <p class="cs-lead">Before this accident, did the aircraft or its fleet report trouble at that spot?</p>
+      <p class="cs-about">Our Graph Hacks 2026 entry, built with Divyam. FalkorDB, MCP, TypeScript, Next.js and three.js.</p>
+      <p class="links">
+        <a href="https://github.com/divyam2356/GraphsHackathon" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://youtu.be/knjB0BusVGM" target="_blank" rel="noopener">Video</a>
+      </p>
+      <dl class="cs-highlights">
+        <div><dt>FAA maintenance reports</dt><dd>225k</dd></div>
+        <div><dt>NTSB investigations</dt><dd>4,235</dd></div>
+        <div><dt>MCP tools for the agent</dt><dd>26</dd></div>
+      </dl>
+      <div class="cs-stage">
+        <figure style="--ar: 1.7778">
+          <div class="cs-stage-screen sized"><video src="../../images/blackbox/unroll.mp4" poster="../../images/blackbox/unroll-poster.webp" width="1280" height="720" controls playsinline preload="none" aria-label="Skin-crack reports on a 3D 737, unrolled into the fleet map"></video></div>
+          <figcaption class="cs-stage-caption">Skin-crack reports on a 3D 737, unrolled into the fleet map</figcaption>
+        </figure>
+        <figure style="--ar: 1.7778">
+          <div class="cs-stage-screen sized"><video src="../../images/blackbox/replay.mp4" poster="../../images/blackbox/replay-poster.webp" width="1280" height="720" controls playsinline preload="none" aria-label="Fleet replay: each frame is the 12 months before the date, up to the accident"></video></div>
+          <figcaption class="cs-stage-caption">Fleet replay: each frame is the 12 months before the date, up to the accident</figcaption>
+        </figure>
+        <figure style="--ar: 0.9471">
+          <div class="cs-stage-screen sized"><a href="../../images/blackbox/board.webp"><img src="../../images/blackbox/board.webp" width="1200" height="1267" loading="lazy" decoding="async" alt="The Board: crack map, an agent run with every MCP call, and the evidence graph"></a></div>
+          <figcaption class="cs-stage-caption">The Board: crack map, an agent run with every MCP call, and the evidence graph</figcaption>
+        </figure>
+        <figure style="--ar: 1.2133">
+          <div class="cs-stage-screen sized"><a href="../../images/blackbox/story-backtest.webp"><img src="../../images/blackbox/story-backtest.webp" width="1200" height="989" loading="lazy" decoding="async" alt="Backtest against 1,000 shuffles: once the leaks are closed, the lift is gone"></a></div>
+          <figcaption class="cs-stage-caption">Backtest against 1,000 shuffles: once the leaks are closed, the lift is gone</figcaption>
+        </figure>
+        <figure style="--ar: 1.6000">
+          <div class="cs-stage-screen sized"><a href="../../images/blackbox/story-approval.webp"><img src="../../images/blackbox/story-approval.webp" width="1200" height="750" loading="lazy" decoding="async" alt="The agent drafts a failure mode, only a person can approve it"></a></div>
+          <figcaption class="cs-stage-caption">The agent drafts a failure mode, only a person can approve it</figcaption>
+        </figure>
+      </div>
+      <section class="cs-section">
+        <h2>The case: Southwest 812</h2>
+        <p>In April 2011 a Southwest 737 lost a five-foot strip of its roof at 34,000 feet. A year earlier, mechanics on the same aircraft had reported two cracked clips on one line of the fuselage, one of them 24 inches from where the skin later tore.</p>
+      </section>
+      <section class="cs-section">
+        <h2>How it works</h2>
+        <ul>
+          <li>Reports, accidents, aircraft and locations sit in one graph, joined by tail number and by place on the aircraft.</li>
+          <li>The agent never writes its own queries. It calls 26 fixed tools, and a time filter hides everything after the investigation date.</li>
+          <li>It can draft a failure mode with evidence. Only a person can approve one.</li>
+        </ul>
+      </section>
+      <section class="cs-section">
+        <h2>Testing it honestly</h2>
+        <p>A naive backtest looked 2.87× better than chance. We closed two leaks and it fell to 0.88×, no better than chance. So Black Box hands a person leads to check, not predictions.</p>
+      </section>
+      <a class="cs-next" href="../pcbuildsage/">Next<strong>PCBuildSage</strong></a>
+    </article>
+  </main>
+</body>
+</html>

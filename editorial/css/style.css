@@ -1,0 +1,831 @@
+/* ============================================
+   The calm one: type, footage and proof on plain black, or on white (js/theme.js).
+   Mint means you can check it: links that leave the site are underlined in it, and it marks
+   what was measured. The case study page is in detail.css, the dice in dice.css.
+   ============================================ */
+
+@font-face {
+  font-family: 'Space Grotesk';
+  font-weight: 700;
+  font-display: swap;
+  src: url('../../fonts/space-grotesk-700.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Onest';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../../fonts/onest.woff2') format('woff2');
+}
+
+:root {
+  color-scheme: dark;
+  --ground: #000;
+  --surface: #0f0f0f;
+  --ink: #f4f4f2;
+  --ink-soft: #a6a6a3;
+  --line: #2b2b2a;
+  --mint: #a8efd1;
+  --bar: var(--mint); /* scrollbar */
+  --display: 'Space Grotesk', Arial, sans-serif;
+  --text: 'Onest', system-ui, sans-serif;
+  --gutter: clamp(20px, 4.2vw, 72px);
+  --page: 1480px;
+  --radius: 6px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --ground: #fff;
+  --surface: #f3f3f2;
+  --ink: #0b0b0b;
+  --ink-soft: #5c5c5a;
+  --line: #d9d9d6;
+  --mint: #0b7d58;
+}
+
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--ground);
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--text);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--ground);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: clamp(2.3rem, 4.4vw, 4rem);
+}
+
+h3 {
+  font-size: 1.75rem;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 0.26em;
+  transition: text-decoration-color 0.2s;
+}
+
+a[target='_blank'] {
+  text-decoration-color: var(--mint);
+}
+
+a:hover {
+  text-decoration-color: currentColor;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.results,
+.rows {
+  list-style: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 3px solid var(--mint);
+  outline-offset: 4px;
+  border-radius: 3px;
+}
+
+::selection {
+  background: var(--mint);
+  color: var(--ground);
+}
+
+img,
+video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.skip {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 5;
+  padding: 0.6em 1.1em;
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.skip:not(:focus) {
+  transform: translateY(-200%);
+}
+
+/* A row of links; each is tall enough to press on a phone. */
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.5em;
+  font-weight: 600;
+}
+
+.links a:not(.button) {
+  padding-block: 0.6em;
+}
+
+.button {
+  padding: 0.62em 1.35em;
+  border-radius: 99px;
+  background: var(--ink);
+  color: var(--ground);
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+
+.button:hover {
+  background: var(--mint);
+}
+
+.button:active {
+  transform: translateY(1px);
+}
+
+/* ---------- Nav ---------- */
+
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  min-height: 68px;
+  padding-inline: max(var(--gutter), (100% - var(--page)) / 2);
+  background: var(--ground);
+}
+
+.nav nav {
+  display: flex;
+  gap: clamp(14px, 2.4vw, 34px);
+  margin-left: auto;
+  font-weight: 600;
+}
+
+.nav nav a {
+  padding-block: 12px;
+}
+
+.nav nav a:not(:hover) {
+  text-decoration-color: transparent;
+}
+
+.theme-toggle {
+  width: 44px;
+  height: 44px;
+  margin: 0 -11px 0 clamp(4px, 1.4vw, 20px);
+  padding: 11px;
+}
+
+.theme-toggle svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.35s var(--ease);
+}
+
+.theme-toggle:hover svg {
+  transform: rotate(30deg);
+}
+
+/* ---------- Hero ---------- */
+
+main > section {
+  max-width: calc(var(--page) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.hero {
+  container-type: inline-size;
+}
+
+/* Sized so the letters run from edge to edge: "Manish Modak" is 6.38em wide without the
+   blank sides of its first and last letter, "Manish" 3.1em. */
+.hero-name {
+  margin: 14px 0 0 -0.066em;
+  font-size: calc(100cqw / 6.37);
+  line-height: 0.84;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+
+.hero-foot {
+  margin-top: 24px;
+}
+
+.hero-pitch {
+  max-width: 22em;
+  margin-bottom: 16px;
+  font-size: clamp(1.25rem, 1.9vw, 1.7rem);
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.picker {
+  display: flex;
+  margin-top: 28px;
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.picker button {
+  flex: 1;
+  padding: 11px 0;
+  border-bottom: 2px solid var(--line);
+  text-align: left;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.picker button:hover,
+.picker [aria-pressed='true'] {
+  color: var(--ink);
+}
+
+.picker [aria-pressed='true'] {
+  border-color: var(--ink);
+}
+
+.picker span {
+  display: none;
+}
+
+.feature {
+  margin-top: 16px;
+}
+
+.feature-media {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #000;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.feature-media video,
+.feature-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.feature figcaption {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 24px;
+  min-height: 3.5em; /* two lines, so the panels are equally tall */
+  margin-top: 6px;
+  color: var(--ink-soft);
+}
+
+.feature figcaption .links {
+  color: var(--ink);
+}
+
+.feature strong {
+  display: block;
+  margin-top: 8px;
+  color: var(--ink);
+}
+
+.film-toggle {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+}
+
+.film-toggle:hover {
+  background: #000;
+}
+
+/* Two bars, or a triangle. */
+.film-toggle::before {
+  content: '';
+  position: absolute;
+  inset: 15px 16px;
+  background: linear-gradient(90deg, currentColor 34%, transparent 0 66%, currentColor 0);
+}
+
+.film-toggle.is-paused::before {
+  inset: 14px 14px 14px 17px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.race {
+  display: grid;
+  gap: 14px 28px;
+  align-content: start;
+  aspect-ratio: auto;
+  padding: 16px;
+  background: var(--surface);
+  font-size: 0.9rem;
+}
+
+.race h2 {
+  margin-bottom: 8px;
+  font: 700 0.95rem/1.3 var(--text);
+  letter-spacing: 0;
+}
+
+.race h2 span {
+  display: block;
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.race-lane + .race-lane h2 span {
+  color: var(--mint);
+}
+
+.race .todo {
+  visibility: hidden;
+}
+
+.race-again {
+  justify-self: start;
+  padding-block: 8px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.26em;
+}
+
+.results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 30px 24px;
+  margin-top: 40px;
+}
+
+.results li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.results strong {
+  font: 700 clamp(2.1rem, 3.4vw, 3.1rem)/1 var(--display);
+  letter-spacing: -0.02em;
+  font-kerning: none; /* or "17" touches */
+}
+
+.results span {
+  max-width: 19em;
+  margin-top: 8px;
+  color: var(--ink-soft);
+  text-wrap: balance;
+}
+
+.results a {
+  padding-block: 10px;
+  font-weight: 600;
+}
+
+/* ---------- Work ---------- */
+
+.work {
+  padding-top: clamp(80px, 9vw, 136px);
+}
+
+.tiles {
+  display: grid;
+  gap: 48px clamp(24px, 2.6vw, 40px);
+  margin-top: clamp(28px, 3.4vw, 48px);
+}
+
+.tile {
+  position: relative;
+  min-width: 0;
+}
+
+/* The whole tile opens the case study; its other links sit above that. */
+.tile .case::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.tile .links a:not(.case) {
+  position: relative;
+}
+
+.tile-media {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #000;
+  box-shadow: 0 0 0 1px var(--line);
+  transition: box-shadow 0.2s;
+}
+
+.tile:hover .tile-media {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.tile-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tile:first-child .tile-media {
+  aspect-ratio: 16 / 9;
+}
+
+.tile-text {
+  margin-top: 20px;
+}
+
+.tile-text p {
+  max-width: 34em;
+  margin-top: 8px;
+  color: var(--ink-soft);
+}
+
+.tile-text .links {
+  margin-top: 4px;
+  color: var(--ink);
+}
+
+/* Both speeds as bars, at their true lengths. */
+.speeds {
+  display: grid;
+  align-content: center;
+  gap: 9%;
+  padding: 7%;
+  background: var(--surface);
+}
+
+.speeds span {
+  display: block;
+  color: var(--ink-soft);
+}
+
+.speeds b {
+  margin-right: 0.08em;
+  color: var(--ink);
+  font: 700 clamp(2.4rem, 4.6vw, 4.2rem)/1 var(--display);
+  letter-spacing: -0.02em;
+}
+
+.speeds span::after {
+  content: '';
+  display: block;
+  width: calc(var(--share) * 100%);
+  height: 18px;
+  margin-top: 12px;
+  background: var(--ink-soft);
+}
+
+.speeds span:last-child::after {
+  background: var(--mint);
+}
+
+.phones {
+  display: flex;
+  justify-content: center;
+  gap: 7%;
+  padding-top: 7%;
+  background: var(--surface);
+}
+
+.phones img {
+  width: 34%;
+  height: auto;
+  align-self: start;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+/* ---------- Lists beside a heading ---------- */
+
+.split {
+  display: grid;
+  gap: 28px;
+  padding-top: clamp(80px, 9vw, 136px);
+}
+
+.split-note {
+  max-width: 24em;
+  margin: 18px 0 8px;
+  color: var(--ink-soft);
+}
+
+.rows > * {
+  display: grid;
+  gap: 4px 24px;
+  padding-block: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.rows h3 {
+  font-size: 1.4rem;
+}
+
+.rows > * > span,
+.rows dd,
+.rows div p {
+  color: var(--ink-soft);
+}
+
+.rows div p {
+  margin-top: 6px;
+}
+
+.rows div a {
+  color: var(--ink);
+}
+
+.rows > li > a {
+  justify-self: start;
+  font: 700 1.4rem/1.2 var(--display);
+  letter-spacing: -0.035em;
+}
+
+.rows dt,
+.rows b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.fields i {
+  position: relative;
+  height: 14px;
+  margin-top: 8px;
+  background: linear-gradient(var(--line), var(--line)) center / 100% 2px no-repeat;
+}
+
+.fields i::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 calc(var(--place) / var(--teams) * 100%);
+  width: 4px;
+  background: var(--mint);
+}
+
+/* ---------- Contact ---------- */
+
+main > .contact {
+  container-type: inline-size;
+  padding-block: clamp(96px, 11vw, 170px) clamp(48px, 6vw, 88px);
+}
+
+.contact h2 + p {
+  max-width: 30em;
+  margin-top: 16px;
+  color: var(--ink-soft);
+}
+
+/* Edge to edge, like the name: the address is 11.2em wide. */
+.contact-email {
+  margin: clamp(28px, 4vw, 56px) 0 clamp(16px, 2vw, 28px) -0.07em;
+  font: 700 calc(100cqw / 11.25) / 1.15 var(--display);
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.contact-email a {
+  text-decoration-thickness: 0.035em;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.12em;
+  padding-block: 0.25em;
+}
+
+.contact-email a:hover {
+  text-decoration-color: var(--mint);
+}
+
+/* ---------- Wider ---------- */
+
+@media (min-width: 700px) {
+  .race {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    aspect-ratio: 16 / 9;
+    align-content: space-between;
+    padding: clamp(20px, 2.2vw, 32px);
+  }
+
+  .results {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .tiles {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .tile {
+    grid-column: span 3;
+  }
+
+  .tile:first-child,
+  .tile:last-child {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    gap: clamp(24px, 3.4vw, 56px);
+    align-items: end;
+  }
+
+  .tile:last-child {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tile:first-child h3 {
+    font-size: clamp(2rem, 3.6vw, 3.4rem);
+    letter-spacing: -0.045em;
+  }
+
+  .rows > * {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
+  }
+
+  .fields > li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+  }
+
+  .fields i {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1000px) {
+  .hero {
+    display: grid;
+    grid-template:
+      'name name'
+      'foot feature'
+      'picker feature' 1fr
+      'results results' / minmax(0, 5fr) minmax(0, 6fr);
+    column-gap: clamp(32px, 5vw, 88px);
+  }
+
+  .hero-name {
+    grid-area: name;
+  }
+
+  .hero-foot {
+    grid-area: foot;
+    margin-top: 26px;
+  }
+
+  .picker {
+    grid-area: picker;
+    flex-direction: column;
+    align-self: end;
+    margin-bottom: 8px;
+  }
+
+  .picker button {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 12px 0;
+    border: solid var(--line);
+    border-width: 1px 0 0;
+  }
+
+  .picker button:last-child {
+    border-bottom-width: 1px;
+  }
+
+  .picker [aria-pressed='true'] {
+    border-color: var(--line);
+  }
+
+  .picker span {
+    display: inline;
+    font: 700 1.4rem/1.2 var(--display);
+    letter-spacing: -0.035em;
+  }
+
+  .feature {
+    grid-area: feature;
+    margin-top: 32px;
+  }
+
+  .feature strong {
+    display: none;
+  }
+
+  .results {
+    grid-area: results;
+    margin-top: 22px;
+  }
+
+  .tile:nth-child(n + 4) {
+    grid-column: span 2;
+    display: block;
+  }
+
+  .split {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: clamp(32px, 5vw, 88px);
+  }
+}
+
+@media (min-width: 1280px) {
+  .feature figcaption {
+    min-height: 0;
+  }
+}
+
+/* On a phone the name takes two lines, and "Manish" runs from edge to edge. */
+@media (max-width: 699px) {
+  body {
+    font-size: 1rem;
+  }
+
+  .hero-name {
+    margin-top: 6px;
+    font-size: calc(100cqw / 3.12);
+  }
+
+  .hero-name span {
+    display: block;
+  }
+
+  .nav {
+    min-height: 60px;
+  }
+}
+
+@media (max-width: 359px) {
+  .nav nav a[href='#about'] {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+}

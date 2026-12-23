@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<!-- Written by scripts/build-case-pages.mjs from js/project-details.js. Edit those. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PCBuildSage, Manish Modak</title>
+  <meta name="description" content="Describe your budget and needs. Get builds from parts in stock at Indian retailers, with totals and compatibility checked by code, not the AI.">
+  <meta name="author" content="Manish Modak">
+  <meta name="theme-color" content="#000000">
+  <script src="../../editorial/js/theme.js"></script>
+  <link rel="icon" href="../../images/favicon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://manishmodak.github.io/projects/pcbuildsage/">
+
+  <meta property="og:title" content="PCBuildSage, Manish Modak">
+  <meta property="og:description" content="Describe your budget and needs. Get builds from parts in stock at Indian retailers, with totals and compatibility checked by code, not the AI.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://manishmodak.github.io/projects/pcbuildsage/">
+  <meta property="og:image" content="https://manishmodak.github.io/images/pcbuildsage/home.webp">
+  <meta property="og:image:width" content="1600">
+  <meta property="og:image:height" content="1000">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="preload" href="../../fonts/space-grotesk-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../css/case-study.css">
+  <link rel="stylesheet" href="../../editorial/css/style.css">
+  <link rel="stylesheet" href="../../editorial/css/detail.css">
+</head>
+<body class="case-page">
+  <header class="nav">
+    <a class="case-home" href="../../editorial/">Manish Modak</a>
+    <nav aria-label="Primary">
+      <a href="../../editorial/#work">Work</a>
+      <a href="../../editorial/#contact">Contact</a>
+    </nav>
+    <button type="button" class="theme-toggle" data-theme-toggle hidden></button>
+  </header>
+
+  <main>
+    <article class="cs">
+      <h1 class="cs-title">PCBuildSage</h1>
+      <p class="cs-lead">Describe your budget and needs. Get builds from parts in stock at Indian retailers, with totals and compatibility checked by code, not the AI.</p>
+      <p class="cs-about">Open source, in active development. Next.js, TypeScript, Python, Crawl4AI and SQLite.</p>
+      <p class="links">
+        <a href="https://pcbuildsage.onrender.com/" target="_blank" rel="noopener">Try it</a>
+        <a href="https://manishmodak.github.io/pcbuildsage/" target="_blank" rel="noopener">Today’s builds</a>
+        <a href="https://github.com/ManishModak/pcbuildsage" target="_blank" rel="noopener">GitHub</a>
+      </p>
+      <dl class="cs-highlights">
+        <div><dt>Indian retailers</dt><dd>5+</dd></div>
+        <div><dt>catalog refreshes a day</dt><dd>2×</dd></div>
+      </dl>
+      <div class="cs-stage">
+        <figure style="--ar: 1.6000">
+          <div class="cs-stage-screen sized"><a href="../../images/pcbuildsage/home.webp"><img src="../../images/pcbuildsage/home.webp" width="1600" height="1000" fetchpriority="high" decoding="async" alt="The live site"></a></div>
+          <figcaption class="cs-stage-caption">The live site</figcaption>
+        </figure>
+        <figure style="--ar: 0.5948">
+          <div class="cs-stage-screen sized"><video src="../../images/pcbuildsage/builds.mp4" poster="../../images/pcbuildsage/builds.webp" width="759" height="1276" controls playsinline preload="none" aria-label="Two example builds, with the shops, prices and checks"></video></div>
+          <figcaption class="cs-stage-caption">Two example builds, with the shops, prices and checks</figcaption>
+        </figure>
+      </div>
+      <section class="cs-section">
+        <h2>Why I built this</h2>
+        <p>A chatbot only sees the pages its search finds, and does the maths itself. Price-comparison sites see real stock, but you can’t tell them “I already own an RTX 4070, build a quiet PC around it”. PCBuildSage does both.</p>
+      </section>
+      <section class="cs-section">
+        <h2>How it works</h2>
+        <ul>
+          <li>Scrapers pull listings twice a day. A new retailer is one JSON profile, no code.</li>
+          <li>The model searches that catalog through tools, and runs on the model you choose: Gemini, OpenRouter, NVIDIA, or one on your own machine.</li>
+          <li>Fixed rules check sockets, memory, wattage and clearance before any build is shown. Anything unverified says so.</li>
+        </ul>
+      </section>
+      <section class="cs-section">
+        <h2>Privacy</h2>
+        <p>No accounts and no tracking cookies. Your API key stays in your browser session and is never stored on the server.</p>
+      </section>
+      <a class="cs-next" href="../necro-pet/">Next<strong>Necro-Pet</strong></a>
+    </article>
+  </main>
+</body>
+</html>

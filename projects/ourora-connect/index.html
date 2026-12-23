@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<!-- Written by scripts/build-case-pages.mjs from js/project-details.js. Edit those. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ourora Connect, Manish Modak</title>
+  <meta name="description" content="One private app made for just the two of you. No public profile, no groups, no forwards.">
+  <meta name="author" content="Manish Modak">
+  <meta name="theme-color" content="#000000">
+  <script src="../../editorial/js/theme.js"></script>
+  <link rel="icon" href="../../images/favicon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://manishmodak.github.io/projects/ourora-connect/">
+
+  <meta property="og:title" content="Ourora Connect, Manish Modak">
+  <meta property="og:description" content="One private app made for just the two of you. No public profile, no groups, no forwards.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://manishmodak.github.io/projects/ourora-connect/">
+  <meta property="og:image" content="https://manishmodak.github.io/images/ourora/demo-poster.webp">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="675">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="preload" href="../../fonts/space-grotesk-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../css/case-study.css">
+  <link rel="stylesheet" href="../../editorial/css/style.css">
+  <link rel="stylesheet" href="../../editorial/css/detail.css">
+</head>
+<body class="case-page">
+  <header class="nav">
+    <a class="case-home" href="../../editorial/">Manish Modak</a>
+    <nav aria-label="Primary">
+      <a href="../../editorial/#work">Work</a>
+      <a href="../../editorial/#contact">Contact</a>
+    </nav>
+    <button type="button" class="theme-toggle" data-theme-toggle hidden></button>
+  </header>
+
+  <main>
+    <article class="cs">
+      <h1 class="cs-title">Ourora Connect</h1>
+      <p class="cs-lead">One private app made for just the two of you. No public profile, no groups, no forwards.</p>
+      <p class="cs-about">Founding Engineer at Ourora Expressions since 2026, one of two engineers on the app. Flutter, Riverpod, WebSockets, WebRTC, Node.js and Firebase.</p>
+      <p class="links">
+        <a href="https://play.google.com/store/apps/details?id=com.ourora.connect" target="_blank" rel="noopener">Google Play</a>
+        <a href="https://apps.apple.com/us/app/ourora-connect/id6759134873" target="_blank" rel="noopener">App Store</a>
+        <a href="https://x.com/0p3nsky_/status/2055249561841795282" target="_blank" rel="noopener">Launch post</a>
+        <a href="https://ourora.in" target="_blank" rel="noopener">ourora.in</a>
+      </p>
+      <dl class="cs-highlights">
+        <div><dt>downloads on Google Play</dt><dd>5K+</dd></div>
+        <div><dt>releases since March 2026</dt><dd>19</dd></div>
+        <div><dt>of my pull requests merged</dt><dd>187</dd></div>
+      </dl>
+      <div class="cs-stage">
+        <figure style="--ar: 1.7778">
+          <div class="cs-stage-screen sized"><video src="../../images/ourora/demo.mp4" poster="../../images/ourora/demo-poster.webp" width="1280" height="720" controls playsinline preload="none" aria-label="Product walkthrough on iPhone and Android"></video></div>
+          <figcaption class="cs-stage-caption">Product walkthrough on iPhone and Android</figcaption>
+        </figure>
+        <figure style="--ar: 0.5625">
+          <div class="cs-stage-screen sized"><video src="../../images/ourora/launch-film.mp4" poster="../../images/ourora/launch-film-poster.webp" width="540" height="960" controls playsinline preload="none" aria-label="Launch film"></video></div>
+          <figcaption class="cs-stage-caption">Launch film</figcaption>
+        </figure>
+      </div>
+      <section class="cs-section">
+        <h2>Why it matters</h2>
+        <p>Your phone is full of people, and the photos and messages that matter most get lost between them. Ourora gives a couple one space of their own.</p>
+      </section>
+      <section class="cs-section">
+        <h2>What I built</h2>
+        <ul>
+          <li>Client-side encryption for messages and media.</li>
+          <li>Live chat state over WebSockets.</li>
+          <li>Push notifications and background sync.</li>
+        </ul>
+      </section>
+      <section class="cs-section">
+        <h2>What we shipped together</h2>
+        <ul>
+          <li>End-to-end encrypted chat, with a sixteen-word phrase to recover your keys.</li>
+          <li>Memories, a shared encrypted photo vault with albums.</li>
+          <li>Voice and video calls, nudges and home-screen widgets.</li>
+        </ul>
+      </section>
+      <a class="cs-next" href="../mobilespec/">Next<strong>MobileSpec</strong></a>
+    </article>
+  </main>
+</body>
+</html>
