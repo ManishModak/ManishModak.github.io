@@ -77,7 +77,18 @@
       if (document.prerendering) document.addEventListener('prerenderingchange', resolve, { once: true });
       else resolve();
     });
-    Promise.all([ready, shown]).then(() => setTimeout(() => {
+    const awake = () => new Promise((resolve) => {
+      const page = document.documentElement;
+      const watcher = new MutationObserver(check);
+      function check() {
+        if (page.classList.contains('waking')) return;
+        watcher.disconnect();
+        resolve();
+      }
+      watcher.observe(page, { attributes: true, attributeFilter: ['class'] });
+      check();
+    });
+    Promise.all([ready, shown]).then(awake).then(() => setTimeout(() => {
       cover.classList.add('is-done');
       setTimeout(() => cover.remove(), 600);
     }, style.opening));

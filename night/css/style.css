@@ -1,0 +1,676 @@
+/* ============================================
+   A city at night. The canvas is fixed behind the page (js/night/city.js) and draws the name,
+   the towers and the footage; the page draws every word. Sections hold still (.hold) while
+   the camera visits. .facade is where a tower's front comes to rest, so CSS decides the framing.
+   Without WebGL there is no .has-city: the name is text and the footage plays in the page.
+   Case studies are in detail.css.
+   ============================================ */
+
+:root {
+  --night: #000;
+  --ink: #f6efe4;
+  --ink-soft: #b3a998;
+  --line: #2a251e;
+  --lamp: #ffc27a;
+  --font: 'Overpass', system-ui, sans-serif;
+  --gutter: clamp(20px, 4.4vw, 72px);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--night);
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font);
+  font-size: 1.125rem;
+  line-height: 1.5;
+  color: var(--ink);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2 {
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: clamp(2.4rem, 4.4vw, 4.4rem);
+}
+
+p {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgba(246, 239, 228, 0.4);
+  text-underline-offset: 0.28em;
+  transition: text-decoration-color 0.2s, color 0.2s;
+}
+
+a:hover {
+  color: var(--lamp);
+  text-decoration-color: currentColor;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 5px;
+  border-radius: 2px;
+}
+
+img,
+video {
+  display: block;
+  max-width: 100%;
+}
+
+#city {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.has-city #city {
+  opacity: 1;
+}
+
+.content-wrapper {
+  position: relative;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em 1.5em;
+  font-weight: 600;
+}
+
+/* ---------- Nav ---------- */
+.nav {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px var(--gutter);
+  font-size: 1rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.nav::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -20px;
+  z-index: -1;
+  background: linear-gradient(#000 35%, transparent);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.has-name::before {
+  opacity: 1;
+}
+
+.nav a {
+  pointer-events: auto;
+  text-decoration-color: transparent;
+}
+
+.nav a:hover {
+  text-decoration-color: currentColor;
+}
+
+.nav nav {
+  display: flex;
+  gap: clamp(14px, 2.4vw, 34px);
+}
+
+.nav-home {
+  white-space: nowrap;
+  font-weight: 800;
+  visibility: hidden;
+}
+
+.has-name .nav-home {
+  visibility: visible;
+}
+
+/* ---------- Hero ---------- */
+.hero {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  padding: clamp(84px, 16vh, 170px) var(--gutter) clamp(26px, 4.4vh, 44px);
+}
+
+.hero-name {
+  font-size: min(22.4vw, 30vh);
+  font-weight: 900;
+  line-height: 0.86;
+  letter-spacing: 0.005em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.hero-name span {
+  display: block;
+  width: max-content;
+  margin-inline: auto;
+}
+
+.waking .hero-name {
+  visibility: hidden;
+}
+
+/* The windows are the letters; the text stays for readers, search and selection. */
+.has-city .hero-name {
+  color: transparent;
+}
+
+.hero-foot {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 14px 40px;
+  font-size: clamp(1.1rem, 1.45vw, 1.35rem);
+  line-height: 1.4;
+}
+
+.hero-foot .links {
+  justify-content: flex-end;
+}
+
+/* ---------- Skyline ---------- */
+.skyline {
+  height: 210vh;
+  height: 210svh;
+}
+
+.hold {
+  position: sticky;
+  top: 0;
+}
+
+.skyline .hold {
+  height: 100vh;
+  height: 100svh;
+}
+
+.skyline ol {
+  list-style: none;
+}
+
+.skyline a {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  padding: 6px 4px 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  text-decoration-color: transparent;
+  transform: translate(-50%, -100%);
+  opacity: 0;
+  transition: opacity 0.5s, color 0.2s;
+}
+
+.skyline a span {
+  display: block;
+  font-weight: 400;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.is-lit a {
+  opacity: 1;
+}
+
+/* ---------- Projects ---------- */
+.station {
+  height: 200vh;
+  height: 200svh;
+}
+
+.station .hold {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: center;
+  gap: clamp(48px, 6vw, 110px);
+  padding: 84px var(--gutter) 60px;
+}
+
+.station--flip .hold {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+}
+
+.station--flip .stage {
+  order: 2;
+}
+
+.station-text {
+  display: grid;
+  gap: 20px;
+  font-size: clamp(1.15rem, 1.5vw, 1.35rem);
+}
+
+.station-text p:not(.links) {
+  max-width: 24em;
+}
+
+.stage {
+  display: grid;
+  place-items: center;
+}
+
+.facade {
+  --tall: min(68vh, 700px);
+  width: min(100%, calc(var(--tall) * (var(--ar))));
+  aspect-ratio: var(--ar);
+  cursor: pointer;
+}
+
+.facade video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.has-city:not(.is-still) .facade video {
+  opacity: 0;
+}
+
+/* MobileSpec: the same words written at the two measured speeds, one on each side of its tower. */
+.race {
+  width: min(100%, 860px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 24px clamp(20px, 2.6vw, 40px);
+}
+
+.race .facade {
+  --tall: min(60vh, 560px);
+  width: calc(var(--tall) * (var(--ar)));
+  grid-area: 1 / 2;
+  cursor: default;
+}
+
+.race-lane {
+  grid-row: 1;
+  align-self: center;
+}
+
+.race-lane:first-child {
+  grid-column: 1;
+}
+
+.race h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.race h3 span {
+  display: block;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.race-lane p {
+  margin-top: 14px;
+  font-size: clamp(1rem, 0.95vw, 1.15rem);
+  line-height: 1.5;
+  text-wrap: wrap;
+}
+
+.race-lane .todo {
+  visibility: hidden;
+}
+
+.race-again {
+  grid-column: 1 / -1;
+  justify-self: center;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgba(246, 239, 228, 0.4);
+  text-underline-offset: 0.28em;
+}
+
+.race-again:hover {
+  color: var(--lamp);
+  text-decoration-color: currentColor;
+}
+
+/* ---------- About ---------- */
+.about {
+  display: grid;
+  gap: clamp(56px, 9vh, 100px);
+  padding: 22vh var(--gutter) 26vh;
+}
+
+.about-lead {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: end;
+  gap: 22px clamp(48px, 8vw, 130px);
+  font-size: clamp(1.15rem, 1.5vw, 1.35rem);
+}
+
+.about-lead p {
+  max-width: 30em;
+}
+
+.roles {
+  list-style: none;
+}
+
+.roles li {
+  display: grid;
+  grid-template-columns: 5fr 6fr 3fr;
+  gap: 4px clamp(20px, 3vw, 40px);
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+  font-size: clamp(1.1rem, 1.6vw, 1.4rem);
+}
+
+.roles span {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.roles strong {
+  font-weight: 700;
+}
+
+.roles em {
+  font-style: normal;
+}
+
+.roles a,
+.roles em {
+  justify-self: start;
+}
+
+.also {
+  max-width: 44em;
+  color: var(--ink-soft);
+}
+
+.also a {
+  color: var(--ink);
+}
+
+/* ---------- Contact ---------- */
+.contact {
+  position: relative;
+  padding-top: 170vh;
+}
+
+.contact .hold {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: auto minmax(0, max-content);
+  justify-content: center;
+  align-items: center;
+  gap: clamp(40px, 6vw, 100px);
+  padding: 90px var(--gutter);
+  position: relative;
+}
+
+/* Where the last lit window comes to rest. */
+.last-window {
+  height: min(32vh, 290px);
+  aspect-ratio: 1.09;
+}
+
+.contact-text {
+  display: grid;
+  gap: 24px;
+}
+
+.contact h2 {
+  font-size: clamp(2.3rem, 4.8vw, 4.6rem);
+}
+
+.contact-email {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  font-size: clamp(1.25rem, 2vw, 1.7rem);
+}
+
+.contact-email button {
+  min-width: 5.6em;
+  padding: 0.55em 1.1em 0.45em;
+  border-radius: 2px;
+  background: var(--lamp);
+  color: #1a0f04;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.contact-email button:hover {
+  background: #ffd9a8;
+}
+
+/* ---------- Small screens ---------- */
+/* No room beside MobileSpec's tower: the lanes go under it. */
+@media (max-width: 1100px) {
+  .race {
+    grid-template-columns: 1fr 1fr;
+    gap: 18px 20px;
+  }
+
+  .race .facade {
+    --tall: 36vh;
+    grid-area: 1 / 1 / 2 / -1;
+    justify-self: center;
+  }
+
+  .race-lane {
+    grid-row: 2;
+    align-self: start;
+  }
+}
+
+@media (max-width: 860px) {
+  .hero {
+    padding-top: 19vh;
+  }
+
+  .hero-foot {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .hero-foot .links {
+    justify-content: flex-start;
+  }
+
+  /* Too narrow for names over the roofs: they become a list under the skyline, in the same order. */
+  .skyline .hold {
+    display: grid;
+    align-content: end;
+    padding: 0 var(--gutter) 5vh;
+  }
+
+  .skyline a {
+    position: static;
+    display: flex;
+    justify-content: space-between;
+    padding: 9px 0;
+    transform: none;
+  }
+
+  .station .hold,
+  .station--flip .hold {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 34px;
+    padding: 70px var(--gutter) 28px;
+  }
+
+  .station--flip .stage {
+    order: 0;
+  }
+
+  .station-text {
+    gap: 14px;
+  }
+
+  .facade {
+    --tall: 52vh;
+    width: min(100% - 24px, calc(var(--tall) * (var(--ar))));
+  }
+
+  .race .facade {
+    --tall: 29vh;
+  }
+
+  .race h3,
+  .race-lane p {
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  .race-lane p {
+    margin-top: 8px;
+  }
+
+  .about-lead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .roles li {
+    grid-template-columns: 1fr;
+    padding: 16px 0;
+  }
+
+  .contact .hold {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+  }
+}
+
+@media (max-width: 860px) and (max-height: 700px) {
+  .race .facade {
+    --tall: 24vh;
+  }
+
+  .race h3,
+  .race-lane p {
+    font-size: 0.8rem;
+  }
+
+  .station .hold,
+  .station--flip .hold {
+    gap: 20px;
+    padding: 60px var(--gutter) 20px;
+  }
+
+  .station-text {
+    gap: 10px;
+    font-size: 1.05rem;
+  }
+
+  .facade {
+    --tall: 46vh;
+  }
+}
+
+@media (max-width: 600px) {
+  .nav {
+    padding-block: 18px;
+  }
+
+  .nav a[href='#contact'] {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .nav {
+    font-size: 0.875rem;
+  }
+}
+
+/* ---------- Without the walk: no WebGL, or reduced motion ---------- */
+html:not(.has-city) .station,
+.is-still .station {
+  height: auto;
+}
+
+html:not(.has-city) .contact,
+.is-still .contact {
+  padding-top: 0;
+}
+
+html:not(.has-city) .hold,
+.is-still .hold {
+  position: static;
+}
+
+html:not(.has-city) :is(.skyline, .race .facade, .last-window),
+.is-still :is(.skyline, .race .facade) {
+  display: none;
+}
+
+html:not(.has-city) .race,
+.is-still .race {
+  grid-template-columns: 1fr 1fr;
+}
+
+.photograph {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100vh;
+  object-fit: cover;
+}
+
+.contact .photograph {
+  top: auto;
+}
