@@ -654,6 +654,7 @@ video {
 
   .phone {
     --height: min(42vh, 100vh - 56vw - 272px);
+    --height: min(42svh, 100svh - 56vw - 272px); /* what the browser's bars leave */
     padding: 7px;
     border-radius: 30px;
   }
