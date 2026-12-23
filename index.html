@@ -1,215 +1,238 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Manish Modak · Flutter & AI Engineer</title>
-  <meta name="description" content="Manish Modak, Founding Engineer at Ourora. I ship production Flutter apps (5K+ Play Store downloads) and build AI tools grounded in real data, like PCBuildSage and MobileSpec.">
+  <title>Manish Modak | Flutter &amp; AI Engineer</title>
+  <meta name="description" content="Manish Modak, Founding Engineer at Ourora. Production Flutter apps, on-device inference and data-backed AI tools.">
   <meta name="author" content="Manish Modak">
-  <meta name="theme-color" content="#060b12">
+  <meta name="theme-color" content="#0d1413">
+  <script src="js/theme.js"></script>
+  <link rel="canonical" href="https://manishmodak.github.io/">
   <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
-
-  <!-- Open Graph / social previews -->
-  <meta property="og:title" content="Manish Modak · Flutter & AI Engineer">
-  <meta property="og:description" content="Founding Engineer at Ourora (5K+ Play Store downloads). Builder of PCBuildSage, MobileSpec and Parallax Connect.">
+  <meta property="og:title" content="Manish Modak | Flutter &amp; AI Engineer">
+  <meta property="og:description" content="Production mobile apps. On-device AI. Tools grounded in real data. Selected work and case studies.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://manishmodak.github.io/">
   <meta property="og:image" content="https://manishmodak.github.io/images/og.png">
   <meta name="twitter:card" content="summary_large_image">
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-
+  <link rel="preload" href="fonts/space-grotesk-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/detail.css">
-
-  <script type="importmap">
-    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
-  </script>
+  <noscript><style>html { scroll-behavior: auto; } #hero-play, .feature-picker, .copy-btn, .archive-heading, .more-builds { display: none; }</style></noscript>
 </head>
 <body>
-
-  <!-- Flow Field Background -->
-  <canvas id="flowfield-canvas" aria-hidden="true"></canvas>
-  <!-- ASCII sea creatures (js/sea.js) -->
-  <canvas id="sea-canvas" aria-hidden="true"></canvas>
-
   <div class="content-wrapper">
-
+    <a class="skip-link" href="#work">Skip to selected work</a>
     <nav class="nav" id="nav" aria-label="Primary navigation">
-      <a href="#" class="nav-logo">mm<span>.</span></a>
+      <a href="#hero" class="nav-logo" aria-label="Manish Modak, home">
+        <span class="brand-mark" aria-hidden="true">mm<span>.</span></span>
+        <span class="brand-name">Manish<br>Modak</span>
+      </a>
       <ul class="nav-links">
         <li><a href="#work" class="nav-link">Work</a></li>
         <li><a href="#experience" class="nav-link">Experience</a></li>
-        <li><a href="#skills" class="nav-link">Skills</a></li>
         <li><a href="#about" class="nav-link">About</a></li>
         <li><a href="#contact" class="nav-link">Contact</a></li>
       </ul>
-      <a href="https://drive.google.com/file/d/1DjU2AdDEz0kz-gb9yD11cXYC-bKsegRI/view?usp=sharing" target="_blank" rel="noopener" class="nav-cta">Resume</a>
+      <div class="nav-actions">
+        <a href="https://drive.google.com/file/d/1DjU2AdDEz0kz-gb9yD11cXYC-bKsegRI/view?usp=sharing" target="_blank" rel="noopener" class="nav-cta">Résumé <span aria-hidden="true">↗</span></a>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden></button>
+      </div>
     </nav>
+    <main id="main">
+      <section class="hero wrap" id="hero" aria-labelledby="hero-heading">
+          <div class="hero-content">
+            <p class="eyebrow hero-kicker"><span class="status-dot" aria-hidden="true"></span> Founding Engineer <span aria-hidden="true">/</span> <a href="projects/ourora-connect/" data-detail-open="ourora-connect">Ourora</a></p>
+            <h1 id="hero-heading" class="hero-name">Manish <span class="hero-name-break">Modak<span class="name-period">.</span></span></h1>
+            <p class="hero-pitch">I ship Flutter apps and build AI tools grounded in real data.</p>
+            <div class="hero-actions">
+              <a href="#work" class="btn-primary">Explore my work <span aria-hidden="true">↓</span></a>
+              <a href="https://github.com/ManishModak" target="_blank" rel="noopener" class="inline-action">GitHub <span aria-hidden="true">↗</span></a>
+              <a href="mailto:modakm.dev@gmail.com" class="inline-action">Email <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+        <div class="proof-strip" aria-label="Selected results">
+          <a href="projects/ourora-connect/" data-detail-open="ourora-connect" class="proof">
+            <span class="proof-value">5K<span>+</span></span>
+            <span class="proof-label">Google Play downloads<small>Ourora Connect</small></span>
+            <span class="proof-arrow" aria-hidden="true">↗</span>
+          </a>
+          <a href="projects/mobilespec/" data-detail-open="mobilespec" class="proof">
+            <span class="proof-value">2.07<span>×</span></span>
+            <span class="proof-label">Sustained decode speed<small>MobileSpec · one tested phone</small></span>
+            <span class="proof-arrow" aria-hidden="true">↗</span>
+          </a>
+          <a href="projects/parallax-connect/" data-detail-open="parallax-connect" class="proof proof--compact">
+            <span class="proof-value">Won</span>
+            <span class="proof-label">Gradient AI Lab hackathon<small>Parallax Connect</small></span>
+            <span class="proof-arrow" aria-hidden="true">↗</span>
+          </a>
+        </div>
+          <figure class="hero-visual">
+            <div class="feature-top">
+              <span class="eyebrow feature-label"><span class="feature-dot" aria-hidden="true"></span> Featured work</span>
+              <div class="feature-picker" role="group" aria-label="Choose a featured project">
+                <button type="button" data-feature="ourora-connect" aria-pressed="true" aria-controls="feature-stage">App</button>
+                <button type="button" data-feature="mobilespec" aria-pressed="false" aria-controls="feature-stage">Inference</button>
+                <button type="button" data-feature="black-box" aria-pressed="false" aria-controls="feature-stage">Data</button>
+              </div>
+            </div>
+            <div class="feature-stage" id="feature-stage">
+              <div class="hero-media" data-feature-panel="ourora-connect">
+                <video id="hero-film" aria-label="Ourora Connect Echos product demo" data-src="images/ourora/echos-preview.mp4" poster="images/ourora/echos-preview.webp" preload="none" muted loop playsinline></video>
+                <button type="button" id="hero-play" class="media-toggle" aria-label="Play Ourora product film">Play film</button>
+              </div>
+            </div>
+            <figcaption class="feature-caption">
+              <div aria-live="polite"><span class="feature-title">Ourora Connect</span><span class="feature-sub">Production app · 5K+ Play downloads</span></div>
+              <a href="projects/ourora-connect/" data-detail-open="ourora-connect" aria-label="Open Ourora Connect case study" class="feature-arrow">↗</a>
+            </figcaption>
+          </figure>
+      </section>
 
-    <!-- Hero -->
-    <section class="hero" id="hero">
-      <div class="hero-grid">
-        <div class="hero-content">
-          <h1 class="hero-name">Manish Modak</h1>
-          <p class="hero-pitch">I ship production Flutter apps and build AI tools grounded in real data.</p>
-          <p class="hero-sub">Founding Engineer at <a href="#work" class="hero-inline-link">Ourora</a>. Previously Khwaaish AI and Sociante.</p>
-          <p class="hero-proof">
-            <a href="#detail/ourora-connect" data-detail-open="ourora-connect" class="hero-inline-link">Ourora Connect</a> has 5,000+ downloads on Google Play,
-            <a href="#detail/mobilespec" data-detail-open="mobilespec" class="hero-inline-link">MobileSpec</a> doubles llama.cpp decode speed on a mid-range phone, and
-            <a href="#detail/parallax-connect" data-detail-open="parallax-connect" class="hero-inline-link">Parallax Connect</a> won the Gradient AI Lab hackathon.
-            I also hold <a href="https://www.kaggle.com/manishmodak" target="_blank" rel="noopener" class="hero-inline-link">three Kaggle bronze medals</a>: NVIDIA Nemotron, ROGII wellbore geology and Kaggriculture.
-          </p>
-
-          <div class="hero-cta">
-            <a href="#work" class="btn btn--primary">
-              See my work
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
-            </a>
-            <a href="https://github.com/ManishModak" target="_blank" rel="noopener" class="btn btn--ghost" aria-label="GitHub">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
-              GitHub
-            </a>
-            <a href="https://linkedin.com/in/manish-modak-dev" target="_blank" rel="noopener" class="btn btn--ghost" aria-label="LinkedIn">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
-              LinkedIn
-            </a>
-            <a href="mailto:modakm.dev@gmail.com" class="btn btn--ghost" aria-label="Email">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-              Email
-            </a>
+      <section id="work" class="section work-section" aria-labelledby="work-heading">
+        <div class="wrap">
+          <header class="section-head">
+            <div class="section-label"><span class="chapter">01</span><span>Portfolio</span></div>
+            <div class="section-title-row">
+              <h2 class="section-title" id="work-heading">Selected work<span>.</span></h2>
+              <p class="section-aside">From production apps to experiments with real measurements.</p>
+            </div>
+          </header>
+          <div class="work-grid" id="work-grid"></div>
+          <noscript>
+            <p>Case-study galleries require JavaScript. Explore the public projects here:</p>
+            <ul class="fallback-list">
+              <li id="detail/ourora-connect"><a href="projects/ourora-connect/">Ourora Connect</a> — private app for couples.</li>
+              <li id="detail/mobilespec"><a href="projects/mobilespec/">MobileSpec</a> — measured on-device LLM speed-up.</li>
+              <li id="detail/pcbuildsage"><a href="projects/pcbuildsage/">PCBuildSage</a> — open-source PC build planner.</li>
+              <li id="detail/parallax-connect"><a href="projects/parallax-connect/">Parallax Connect</a> — local AI on your phone.</li>
+              <li id="detail/black-box"><a href="projects/black-box/">Black Box</a> — aviation maintenance graph for human review.</li>
+              <li id="detail/necro-pet"><a href="projects/necro-pet/">Necro-Pet</a> — desktop coding companion.</li>
+            </ul>
+            <ul class="fallback-list">
+              <li><a href="https://youtu.be/GLRwsT3wRa4">Gestalt</a></li>
+              <li><a href="https://youtu.be/K6ifq7mveio">UpcycleAI</a></li>
+              <li><a href="https://github.com/ManishModak/mt7902_driver">MT7902 Linux driver</a></li>
+              <li><a href="https://github.com/ManishModak/data_hive">Data Hive</a></li>
+              <li><a href="https://github.com/ManishModak/Smart-India-Hackathon-2023">Smart India Hackathon 2023</a></li>
+            </ul>
+          </noscript>
+          <div class="archive-heading"><h3 class="sub-title">More builds</h3><span class="eyebrow">The workshop</span></div>
+          <div class="more-builds" id="more-builds"></div>
+        </div>
+      </section>
+      <section id="experience" class="section experience-section" aria-labelledby="experience-heading">
+        <div class="wrap split-section">
+          <header class="section-head">
+            <div class="section-label"><span class="chapter">02</span><span>Experience</span></div>
+            <h2 id="experience-heading" class="section-title">Where I've<br> worked<span>.</span></h2>
+            <a class="inline-action" href="https://drive.google.com/file/d/1DjU2AdDEz0kz-gb9yD11cXYC-bKsegRI/view?usp=sharing" target="_blank" rel="noopener">Full résumé <span aria-hidden="true">↗</span></a>
+          </header>
+          <ol class="roles" id="timeline"></ol>
+          <noscript>
+            <ol class="fallback-list">
+              <li>Founding Engineer, Ourora Expressions · Feb 2026 – Present</li>
+              <li>Mobile Application Developer, Khwaaish AI / Eastri · Oct 2025 – Sep 2026</li>
+              <li>SDE (Flutter) Intern, Sociante Pvt Ltd · Oct 2024 – Apr 2025</li>
+              <li>B.E. in Information Technology, International Institute of Information Technology, Pune · 2025</li>
+            </ol>
+          </noscript>
+        </div>
+      </section>
+      <section id="skills" class="section skills-section" aria-labelledby="skills-heading">
+        <div class="wrap split-section">
+          <header class="section-head">
+            <div class="section-label"><span class="chapter">03</span><span>Toolkit</span></div>
+            <h2 class="section-title" id="skills-heading">Tools I<br> work with<span>.</span></h2>
+          </header>
+          <div class="skills-grid">
+            <div class="skill-group">
+              <h3>Mobile</h3>
+              <ul><li class="core">Flutter</li><li class="core">Dart</li><li>Riverpod</li><li>GoRouter</li><li>WebRTC</li><li>Deep linking</li><li>Google Maps</li><li>Android NDK</li><li>Jetpack Compose</li></ul>
+            </div>
+            <div class="skill-group">
+              <h3>Web &amp; Backend</h3>
+              <ul><li class="core">Next.js</li><li class="core">TypeScript</li><li>React</li><li>Node.js</li><li>Fastify</li><li>Python</li><li>FastAPI</li><li>PostgreSQL</li><li>SQLite</li></ul>
+            </div>
+            <div class="skill-group">
+              <h3>AI &amp; Systems</h3>
+              <ul><li class="core">LLM tool calling</li><li>Gemini</li><li>Ollama</li><li>OpenRouter</li><li class="core">llama.cpp</li><li>C++</li><li>Vulkan</li><li>Crawl4AI</li><li>Playwright</li></ul>
+            </div>
+            <div class="skill-group">
+              <h3>Cloud &amp; Tools</h3>
+              <ul><li class="core">Firebase</li><li class="core">Supabase</li><li>AWS (Amplify, S3, CloudFront)</li><li>Cloud Run</li><li>Docker</li><li>Figma</li><li>Cursor · Codex · OpenCode</li></ul>
+            </div>
           </div>
         </div>
-
-        <!-- Hero visual: CSS phone. #hero-canvas is for js/hero3d.js's dot wave, currently off. -->
-        <div class="hero-visual" id="hero-visual">
-          <canvas id="hero-canvas" aria-hidden="true"></canvas>
-          <div class="phone" aria-label="Ourora launch film">
-            <video class="phone-screen" src="images/ourora/launch-film.mp4" poster="images/ourora/launch-poster.jpg" autoplay muted loop playsinline preload="metadata"></video>
+      </section>
+      <section id="about" class="section about-section" aria-labelledby="about-heading">
+        <div class="wrap split-section">
+          <header class="section-head">
+            <div class="section-label"><span class="chapter">04</span><span>About</span></div>
+            <h2 class="section-title" id="about-heading">I learn<br> by building<span>.</span></h2>
+            <div class="sea-signature" aria-hidden="true">
+              <span>&gt;&lt;(((°&gt;</span><span>&gt;&lt;&gt;</span><span>&gt;&lt;((°&gt;</span>
+            </div>
+          </header>
+          <div class="about-text">
+            <p class="about-lead">Give me a real problem and I'll go as deep as it takes.</p>
+            <p>I've tuned llama.cpp threads on Arm phones, packaged a Linux driver for my own WiFi card, and built a PC part picker for Indian retailers.</p>
+            <p>At work I care about the details people notice without knowing why: reliability, performance and how an app feels.</p>
+            <a class="recognition" href="https://www.kaggle.com/manishmodak" target="_blank" rel="noopener"><span class="recognition-count">3×</span><span><strong>Kaggle bronze medals</strong><small>NVIDIA Nemotron · ROGII · Kaggriculture</small></span><span class="recognition-arrow" aria-hidden="true">↗</span></a>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+      <section id="contact" class="contact-section" aria-labelledby="contact-heading">
+        <div class="wrap">
+          <div class="section-label"><span class="chapter">05</span><span>Contact</span></div>
+          <div class="contact-layout">
+            <h2 id="contact-heading" class="contact-title">Say hello<span>.</span></h2>
+            <div>
+              <p>Hiring for mobile or AI? Collaborations and hackathon teams are welcome, too.</p>
+              <div class="contact-email">
+                <a href="mailto:modakm.dev@gmail.com" class="contact-email-link">modakm.dev@gmail.com</a>
+                <button type="button" class="copy-btn" data-copy="modakm.dev@gmail.com" aria-label="Copy email address">
+                  <svg class="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <svg class="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                </button>
+              </div>
 
-    <!-- Work -->
-    <section id="work" class="section">
-      <div class="section-inner section-inner--wide">
-        <header class="section-head">
-          <h2 class="section-title">Things I've shipped</h2>
-          <p class="section-intro">Production apps, open-source tools and hackathon wins. Open any card for the full case study and demos.</p>
-        </header>
-        <div class="work-grid" id="work-grid"></div>
-
-        <h3 class="sub-title">More builds</h3>
-        <div class="more-builds" id="more-builds"></div>
-      </div>
-    </section>
-
-    <!-- Experience -->
-    <section id="experience" class="section">
-      <div class="section-inner section-inner--wide split">
-        <header class="section-head">
-          <h2 class="section-title">Where I've worked</h2>
-        </header>
-        <ol class="roles" id="timeline"></ol>
-      </div>
-    </section>
-
-    <!-- Skills -->
-    <section id="skills" class="section">
-      <div class="section-inner section-inner--wide">
-        <header class="section-head">
-          <h2 class="section-title">What I work with</h2>
-          <p class="section-intro">Most of my experience is in Flutter, and I'm quick to pick up whatever a project needs.</p>
-        </header>
-        <div class="skills-grid">
-          <div class="skill-group">
-            <h3>Mobile</h3>
-            <ul><li class="core">Flutter</li><li class="core">Dart</li><li>Riverpod</li><li>GoRouter</li><li>WebRTC</li><li>Deep linking</li><li>Google Maps</li><li>Android NDK</li><li>Jetpack Compose</li></ul>
+              <ul class="socials">
+                <li><a href="https://github.com/ManishModak" target="_blank" rel="noopener">GitHub ↗</a></li>
+                <li><a href="https://linkedin.com/in/manish-modak-dev" target="_blank" rel="noopener">LinkedIn ↗</a></li>
+                <li><a href="https://www.youtube.com/@zeinlethos" target="_blank" rel="noopener">YouTube ↗</a></li>
+                <li><a href="https://www.kaggle.com/manishmodak" target="_blank" rel="noopener">Kaggle ↗</a></li>
+                <li><a href="https://drive.google.com/file/d/1DjU2AdDEz0kz-gb9yD11cXYC-bKsegRI/view?usp=sharing" target="_blank" rel="noopener">Résumé ↗</a></li>
+              </ul>
+            </div>
           </div>
-          <div class="skill-group">
-            <h3>Web & Backend</h3>
-            <ul><li class="core">Next.js</li><li class="core">TypeScript</li><li>React</li><li>Node.js</li><li>Fastify</li><li>Python</li><li>FastAPI</li><li>PostgreSQL</li><li>SQLite</li></ul>
-          </div>
-          <div class="skill-group">
-            <h3>AI & Systems</h3>
-            <ul><li class="core">LLM tool calling</li><li>Gemini</li><li>Ollama</li><li>OpenRouter</li><li class="core">llama.cpp</li><li>C++</li><li>Vulkan</li><li>Crawl4AI</li><li>Playwright</li></ul>
-          </div>
-          <div class="skill-group">
-            <h3>Cloud & Tools</h3>
-            <ul><li class="core">Firebase</li><li class="core">Supabase</li><li>AWS (Amplify, S3, CloudFront)</li><li>Cloud Run</li><li>Docker</li><li>Figma</li><li>Cursor · Codex · OpenCode</li></ul>
-          </div>
+          <footer class="footer">
+            <a href="#hero" class="footer-brand">mm<span>.</span></a>
+            <p>Manish Modak · 2026 · HTML, CSS &amp; JavaScript.</p>
+            <a href="#hero" class="footer-top">Back to top ↑</a>
+          </footer>
         </div>
-      </div>
-    </section>
-
-    <!-- About -->
-    <section id="about" class="section">
-      <div class="section-inner section-inner--wide split about">
-        <header class="section-head">
-          <h2 class="section-title">I learn by building</h2>
-        </header>
-        <div class="about-text">
-          <p class="about-lead">Give me a real problem and I'll go as deep as it takes.</p>
-          <p>That's how I ended up autotuning llama.cpp threads on Arm phones, packaging a Linux driver for my own WiFi card, and writing a PC part picker because nothing covered Indian retailers properly.</p>
-          <p>At work I care about the boring parts that make apps feel good: reliability, performance and the details people notice without knowing why.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Contact -->
-    <section id="contact" class="section">
-      <div class="section-inner contact">
-        <h2 class="contact-title">Hiring for mobile or AI work?</h2>
-        <p class="section-intro">Email me. Collaborations and hackathon teams are welcome too.</p>
-        <div class="contact-email">
-          <a href="mailto:modakm.dev@gmail.com" class="contact-email-link">modakm.dev@gmail.com</a>
-          <button type="button" class="copy-btn" data-copy="modakm.dev@gmail.com" aria-label="Copy email address">
-            <svg class="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            <svg class="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-          </button>
-        </div>
-        <ul class="socials">
-          <li><a href="https://github.com/ManishModak" target="_blank" rel="noopener">GitHub</a></li>
-          <li><a href="https://linkedin.com/in/manish-modak-dev" target="_blank" rel="noopener">LinkedIn</a></li>
-          <li><a href="https://www.youtube.com/@zeinlethos" target="_blank" rel="noopener">YouTube</a></li>
-          <li><a href="https://www.kaggle.com/manishmodak" target="_blank" rel="noopener">Kaggle</a></li>
-          <li><a href="https://drive.google.com/file/d/1DjU2AdDEz0kz-gb9yD11cXYC-bKsegRI/view?usp=sharing" target="_blank" rel="noopener">Resume</a></li>
-        </ul>
-      </div>
-    </section>
-
-    <footer class="footer">
-      <p>Manish Modak · 2026 · Built by hand, no framework.</p>
-    </footer>
-
+      </section>
+    </main>
   </div>
 
-  <!-- Full-Screen Project Detail Page -->
   <div id="detail-page" class="detail-page" role="dialog" aria-modal="true" aria-labelledby="detail-title" aria-hidden="true" tabindex="-1">
     <div class="detail-page-inner">
       <header class="detail-topbar" id="detail-topbar">
         <button class="detail-back-btn" id="detail-back" aria-label="Go back">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
           <span>Back</span>
         </button>
         <nav class="detail-breadcrumbs" id="detail-breadcrumbs" aria-label="Breadcrumb"></nav>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden></button>
       </header>
-      <main class="detail-content" id="detail-body"></main>
+      <div class="detail-content" id="detail-body"></div>
     </div>
   </div>
-
-  <!-- Flow field off for now (uncomment both to restore):
-  <script src="js/noise.js"></script>
-  <script src="js/flowfield.js"></script>
-  -->
   <script src="js/project-details.js"></script>
   <script src="js/main.js"></script>
-  <!-- Hero dot wave off; the sea is the backdrop now (uncomment to restore):
-  <script type="module" src="js/hero3d.js"></script>
-  -->
-  <script type="module" src="js/sea.js"></script>
 </body>
 </html>

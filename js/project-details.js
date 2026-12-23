@@ -6,7 +6,7 @@
  *
  * Project fields:
  * - size: bento tile size ('xl' 2x2, 'wide' 2x1, 'sm' 1x1).
- * - visual: what the tile shows ({ type: 'video' | 'youtube' | 'pcbs' | 'mobilespec' }).
+ * - visual: what the tile shows ({ type: 'video' | 'youtube' | 'image' | 'benchmark' }).
  * - context: optional plain line under the tile title: where it was built or what it won.
  * - metric: optional headline number shown on the tile.
  * - detail: optional full-screen case study; tiles without one link out instead.
@@ -28,6 +28,7 @@
         organizationUrl: 'https://ourora.in',
         duration: 'Feb 2026 – Present',
         current: true,
+        impact: '19 releases · 187 merged PRs',
         points: [
           'Took the Flutter and Node.js codebase from alpha to production on iOS and Android, now at 5,000+ downloads on Google Play.',
           'Shipped 19 releases through 187 merged pull requests, and wrote 370+ test files in a suite of 4,400 automated tests.',
@@ -41,6 +42,7 @@
         organization: 'Khwaaish AI / Eastri',
         organizationUrl: 'https://www.khwaaish.com/',
         duration: 'Oct 2025 \u2013 Sep 2026',
+        impact: 'Mobile app for a personal AI agent',
         points: [
           'Built the mobile app for a personal AI agent that orders, books and buys across apps on the user’s behalf.',
           'Shipped fixes and optimisations for Eastri, a beta laundry app connecting local shops with customers.'
@@ -53,6 +55,7 @@
         organization: 'Sociante Pvt Ltd',
         organizationUrl: 'https://drive.google.com/file/d/1NO2Im8o_qOnMwfTwqbFCPNMqVFYMAkYi/view?usp=sharing',
         duration: 'Oct 2024 – Apr 2025',
+        impact: '40+ screens · 20+ APIs',
         points: [
           'Delivered 40+ screens from Figma across customer and merchant apps for an automated parking system.',
           'Integrated 20+ APIs including Razorpay and ANPR, plus Google Maps plaza search. Engagement up 20%, operational efficiency up 15%.'
@@ -75,9 +78,9 @@
         context: 'Built as founding engineer at Ourora',
         size: 'xl',
         metric: { value: '5K+', label: 'downloads on Google Play' },
-        summary: 'A private app for couples. End-to-end encrypted chat, a shared memories vault, nudges and calls. Built and shipped from alpha to the stores.',
+        summary: 'A private app for couples. Encrypted chat, shared memories and calls, from alpha to the app stores.',
         tags: ['Flutter', 'Riverpod', 'WebRTC', 'E2E Encryption', 'Firebase'],
-        visual: { type: 'video', src: 'images/ourora/demo-loop.mp4', poster: 'images/ourora/demo-poster.jpg', fit: 'contain' },
+        visual: { type: 'image', src: 'images/ourora/demo-poster.webp', alt: 'Ourora Memories from the real product walkthrough, showing the iPhone and Android app' },
         links: [
           { label: 'App Store', url: 'https://apps.apple.com/us/app/ourora-connect/id6759134873', icon: 'apple' },
           { label: 'Google Play', url: 'https://play.google.com/store/apps/details?id=com.ourora.connect', icon: 'play' }
@@ -107,8 +110,8 @@
             }
           ],
           media: [
-            { url: 'images/ourora/demo.mp4', poster: 'images/ourora/demo-poster.jpg', caption: 'Product walkthrough on iPhone and Android' },
-            { url: 'images/ourora/launch-film.mp4', poster: 'images/ourora/launch-poster.jpg', caption: 'Launch film' }
+            { url: 'images/ourora/demo.mp4', poster: 'images/ourora/demo-poster.webp', width: 1280, height: 720, caption: 'Product walkthrough on iPhone and Android' },
+            { url: 'images/ourora/launch-film.mp4', poster: 'images/ourora/launch-film-poster.webp', width: 540, height: 960, caption: 'Launch film' }
           ],
           links: [
             { label: 'App Store', url: 'https://apps.apple.com/us/app/ourora-connect/id6759134873', icon: 'apple' },
@@ -119,58 +122,14 @@
         }
       },
       {
-        id: 'pcbuildsage',
-        title: 'PCBuildSage',
-        size: 'wide',
-        summary: 'Plan a PC in plain language from parts in stock at Indian retailers today. An AI consultant picks parts, code checks compatibility and does the maths.',
-        tags: ['Next.js 15', 'TypeScript', 'Python', 'Crawl4AI', 'SQLite', 'Multi-LLM'],
-        visual: { type: 'pcbs' },
-        links: [
-          { label: 'Live demo', url: 'https://pcbuildsage.onrender.com/', icon: 'external' },
-          { label: 'Source', url: 'https://github.com/ManishModak/pcbuildsage', icon: 'github' }
-        ],
-        detail: {
-          subtitle: 'Open-source AI PC build planner',
-          duration: 'Active development',
-          highlights: [
-            { value: '5+', label: 'Indian retailers scraped' },
-            { value: '2\u00d7', label: 'catalog refreshes a day' },
-            { value: '5', label: 'LLM providers with fallback' }
-          ],
-          description: 'Describe your budget and needs, get builds from parts in stock at Indian retailers, refreshed twice a day, with exact totals and compatibility checked by code, not the AI.',
-          sections: [
-            {
-              title: 'Why I built this',
-              body: 'A chatbot with web search only sees the pages its search happens to find, and it does the maths itself. Indian price-comparison sites see real stock, but you can’t tell them "I already own an RTX 4070, build a quiet PC around it". PCBuildSage does both.'
-            },
-            {
-              title: 'How it works',
-              items: [
-                'Scraper: Crawl4AI and Playwright workers pull listings from retailers like MDComputers, PrimeABGB and Vedant twice a day. A new retailer is one JSON profile, no code.',
-                'Agent harness: tool calling over the live SQLite catalog with fallback across Gemini, OpenRouter, Groq, Ollama or any OpenAI-compatible API.',
-                'Rules engine: deterministic checks for sockets, DDR generation, PSU wattage and physical clearance run before any build is shown. Anything unverified is marked as such.',
-                'Two interfaces: a web wizard and an interactive, scriptable CLI.'
-              ]
-            },
-            {
-              title: 'Privacy',
-              body: 'No accounts and no tracking cookies. Bring your own key: it stays in your browser session and is never stored or logged on the server. Or run everything locally with your own model.'
-            }
-          ],
-          links: [
-            { label: 'Live demo', url: 'https://pcbuildsage.onrender.com/', icon: 'external' },
-            { label: 'GitHub', url: 'https://github.com/ManishModak/pcbuildsage', icon: 'github' }
-          ]
-        }
-      },
-      {
         id: 'mobilespec',
         title: 'MobileSpec',
         context: 'Built for the Arm AI Optimization Challenge 2026',
         size: 'sm',
-        summary: 'Phase-aware CPU thread tuning for llama.cpp on Arm Android. Doubles sustained decode speed on a mid-range phone.',
+        metric: { value: '5.39 → 11.18 tok/s', label: 'on Redmi Note 14 5G' },
+        summary: 'Phase-aware thread tuning for llama.cpp on Arm Android. More than twice the sustained decode in the measured setup.',
         tags: ['C++', 'Android NDK', 'llama.cpp', 'Vulkan', 'Kotlin'],
-        visual: { type: 'mobilespec' },
+        visual: { type: 'benchmark', result: '2.07×', metric: 'Sustained decode', context: 'Redmi Note 14 5G · Llama 3.2 1B', unit: 'tok/s', rows: [{ label: 'Stock', value: 5.39 }, { label: 'Tuned', value: 11.18 }], note: '15 runs per configuration · pp8/tg2 policy' },
         links: [
           { label: 'Source', url: 'https://github.com/ManishModak/llama-edge-android', icon: 'github' },
           { label: 'Video', url: YT('1F8mwah88rA'), icon: 'demo' }
@@ -195,7 +154,7 @@
             },
             {
               title: 'The insight',
-              body: 'Prefill is compute-bound, so it gets all 8 threads. Decode is memory-bandwidth-bound: two big cores already saturate LPDDR4X, and running 8 threads makes the small cores spin inside ggml_barrier, heating the phone until it throttles. Splitting the policy to pp8 / tg2 removes the contention.'
+              body: 'Prefill is compute-bound, so it gets all 8 threads. Decode is memory-bandwidth-bound: two decode threads saturated memory bandwidth in the measured setup, and running 8 threads makes the small cores spin inside ggml_barrier, heating the phone until it throttles. Splitting the policy to pp8 / tg2 removes the contention.'
             }
           ],
           media: [
@@ -208,13 +167,64 @@
         }
       },
       {
+        id: 'pcbuildsage',
+        title: 'PCBuildSage',
+        size: 'wide',
+        context: 'Open source · AI and data',
+        summary: 'Plan a PC in plain language. Indian retail listings, AI suggestions and code-checked compatibility.',
+        tags: ['Next.js 15', 'TypeScript', 'Python', 'Crawl4AI', 'SQLite', 'Multi-LLM'],
+        visual: { type: 'image', src: 'images/pcbuildsage/pcbs-landscape.webp', alt: 'Actual PCBuildSage landing page with an explicitly labeled archived 1080p catalog example' },
+        links: [
+          { label: 'Live demo', url: 'https://pcbuildsage.onrender.com/', icon: 'external' },
+          { label: 'Source', url: 'https://github.com/ManishModak/pcbuildsage', icon: 'github' }
+        ],
+        detail: {
+          subtitle: 'Open-source AI PC build planner',
+          duration: 'Active development',
+          highlights: [
+            { value: '5+', label: 'Indian retailers scraped' },
+            { value: '2\u00d7', label: 'catalog refreshes a day' },
+            { value: '5', label: 'LLM providers with fallback' }
+          ],
+          description: 'Describe your budget and needs, get suggestions using retail listings, and verify compatibility with deterministic checks rather than the AI.',
+          sections: [
+            {
+              title: 'Why I built this',
+              body: 'A chatbot with web search only sees the pages its search happens to find, and it does the maths itself. Indian price-comparison sites see real stock, but you can’t tell them "I already own an RTX 4070, build a quiet PC around it". PCBuildSage does both.'
+            },
+            {
+              title: 'How it works',
+              items: [
+                'Scraper: Crawl4AI and Playwright workers pull listings from retailers like MDComputers, PrimeABGB and Vedant twice a day. A new retailer is one JSON profile, no code.',
+                'Agent harness: tool calling over the live SQLite catalog with fallback across Gemini, OpenRouter, Groq, Ollama or any OpenAI-compatible API.',
+                'Rules engine: deterministic checks for sockets, DDR generation, PSU wattage and physical clearance run before any build is shown. Anything unverified is marked as such.',
+                'Two interfaces: a web wizard and an interactive, scriptable CLI.'
+              ]
+            },
+            {
+              title: 'Privacy',
+              body: 'No accounts and no tracking cookies. Bring your own key: it stays in your browser session and is never stored or logged on the server. Or run everything locally with your own model.'
+            }
+          ],
+          media: [
+            { url: 'images/pcbuildsage/pcbs-landscape.webp', caption: 'Actual local app, using its explicitly labeled archived catalog example (30 October 2026)' },
+            { url: 'images/pcbuildsage/pcbs-example-1080p.webp', caption: '1080p example: ₹86,243, 11 checks passed; archived retailer prices' },
+            { url: 'images/pcbuildsage/pcbs-example-1440p.webp', caption: '1440p example: ₹155,044, 10 checks passed; archived retailer prices' }
+          ],
+          links: [
+            { label: 'Live demo', url: 'https://pcbuildsage.onrender.com/', icon: 'external' },
+            { label: 'GitHub', url: 'https://github.com/ManishModak/pcbuildsage', icon: 'github' }
+          ]
+        }
+      },
+      {
         id: 'parallax-connect',
         title: 'Parallax Connect',
         context: 'Won the Gradient AI Lab hackathon',
         size: 'sm',
-        summary: 'Your home GPU as a private AI cloud. Flutter app with streaming chat, vision/OCR and web search, tunnelled to a local model.',
+        summary: 'Your home GPU, from your phone. Streaming chat, OCR and search routed to a local model.',
         tags: ['Flutter', 'FastAPI', 'Local LLMs', 'OCR'],
-        visual: { type: 'video', src: 'images/parallax-connect/private_chat.mp4', fit: 'contain' },
+        visual: { type: 'image', src: 'images/parallax-connect/two-screens.webp', alt: 'Two authentic Parallax Connect screens from its public demo: chat and middleware settings' },
         links: [
           { label: 'Source', url: 'https://github.com/ManishModak/parallax-connect-mobile', icon: 'github' },
           { label: 'Video', url: YT('1G5gAEA_tz8'), icon: 'demo' }
@@ -234,10 +244,10 @@
             }
           ],
           media: [
-            { url: 'images/parallax-connect/Qr_plus_normal_chat.mp4', caption: 'Scan a QR code to pair and start chatting' },
-            { url: 'images/parallax-connect/private_chat.mp4', caption: 'Streaming chat from a local model' },
-            { url: 'images/parallax-connect/settings.mp4', caption: 'Middleware settings and modes' },
-            { url: 'images/parallax-connect/export.mp4', caption: 'Exporting history' },
+            { url: 'images/parallax-connect/Qr_plus_normal_chat.mp4', poster: 'images/parallax-connect/Qr_plus_normal_chat-poster.webp', caption: 'Scan a QR code to pair and start chatting' },
+            { url: 'images/parallax-connect/private_chat.mp4', poster: 'images/parallax-connect/private_chat-poster.webp', caption: 'Streaming chat from a local model' },
+            { url: 'images/parallax-connect/settings.mp4', poster: 'images/parallax-connect/settings-poster.webp', caption: 'Middleware settings and modes' },
+            { url: 'images/parallax-connect/export.mp4', poster: 'images/parallax-connect/export-poster.webp', caption: 'Exporting history' },
             { url: 'images/parallax-connect/architecture.webp', caption: 'System architecture' }
           ],
           links: [
@@ -251,9 +261,9 @@
         title: 'Black Box',
         context: 'Graph Hacks 2026 entry, built with Divyam on FalkorDB',
         size: 'wide',
-        summary: 'Finds warning signs in aircraft maintenance records before an accident. An agent searches one graph of NTSB accidents and FAA reports through MCP tools.',
+        summary: 'Explore aviation-maintenance records in a graph. A tool for human review, not a prediction engine.',
         tags: ['FalkorDB', 'MCP', 'TypeScript', 'Next.js', 'three.js'],
-        visual: { type: 'video', src: 'images/blackbox/unroll.mp4', poster: 'images/blackbox/unroll-poster.jpg', fit: 'cover' },
+        visual: { type: 'video', src: 'images/blackbox/unroll.mp4', poster: 'images/blackbox/unroll-poster.webp', fit: 'contain' },
         links: [
           { label: 'Source', url: 'https://github.com/divyam2356/GraphsHackathon', icon: 'github' },
           { label: 'Video', url: YT('knjB0BusVGM'), icon: 'demo' }
@@ -287,8 +297,8 @@
             }
           ],
           media: [
-            { url: 'images/blackbox/unroll.mp4', poster: 'images/blackbox/unroll-poster.jpg', caption: 'Skin-crack reports on a 3D 737, unrolled into the fleet map' },
-            { url: 'images/blackbox/replay.mp4', caption: 'Fleet replay: each frame is the 12 months before the date, up to the accident' },
+            { url: 'images/blackbox/unroll.mp4', poster: 'images/blackbox/unroll-poster.webp', width: 1280, height: 720, caption: 'Skin-crack reports on a 3D 737, unrolled into the fleet map' },
+            { url: 'images/blackbox/replay.mp4', poster: 'images/blackbox/replay-poster.webp', caption: 'Fleet replay: each frame is the 12 months before the date, up to the accident' },
             { url: 'images/blackbox/board.webp', caption: 'The Board: crack map, an agent run with every MCP call, and the evidence graph' },
             { url: 'images/blackbox/story-backtest.webp', caption: 'Backtest against 1,000 shuffles: once the leaks are closed, the lift is gone' },
             { url: 'images/blackbox/story-approval.webp', caption: 'The agent drafts a failure mode, only a person can approve it' }
@@ -304,9 +314,9 @@
         title: 'Necro-Pet',
         context: 'Built for Kiroween 2025',
         size: 'wide',
-        summary: 'A desktop pet that lives on your commits. File saves feed it, neglect kills it, and it haunts you.',
+        summary: 'A desktop pet fed by your commits. Save files to keep it alive. Neglect it and it haunts you.',
         tags: ['Electron', 'React', 'TypeScript', 'MCP'],
-        visual: { type: 'video', src: 'images/necro-pet/demo-optimized.mp4', fit: 'cover' },
+        visual: { type: 'video', src: 'images/necro-pet/beast.mp4', poster: 'images/necro-pet/beast-poster.webp', fit: 'contain' },
         links: [
           { label: 'Source', url: 'https://github.com/ManishModak/necro-pet', icon: 'github' },
           { label: 'Video', url: YT('VSRB3CIGBws'), icon: 'demo' }
@@ -323,11 +333,11 @@
             }
           ],
           media: [
-            { url: 'images/necro-pet/demo-optimized.mp4', caption: 'Necro-Pet on the desktop' },
-            { url: 'images/necro-pet/egg.mp4', caption: 'Egg: waiting for your first saves' },
-            { url: 'images/necro-pet/larva.mp4', caption: 'Larva' },
-            { url: 'images/necro-pet/beast.mp4', caption: 'Beast: evolved through high activity' },
-            { url: 'images/necro-pet/ghost.mp4', caption: 'Ghost: stop saving and it haunts you' }
+            { url: 'images/necro-pet/demo-optimized.mp4', poster: 'images/necro-pet/demo-optimized-poster.webp', caption: 'Necro-Pet on the desktop' },
+            { url: 'images/necro-pet/egg.mp4', poster: 'images/necro-pet/egg-poster.webp', caption: 'Egg: waiting for your first saves' },
+            { url: 'images/necro-pet/larva.mp4', poster: 'images/necro-pet/larva-poster.webp', caption: 'Larva' },
+            { url: 'images/necro-pet/beast.mp4', poster: 'images/necro-pet/beast-poster.webp', caption: 'Beast: evolved through high activity' },
+            { url: 'images/necro-pet/ghost.mp4', poster: 'images/necro-pet/ghost-poster.webp', caption: 'Ghost: stop saving and it haunts you' }
           ],
           links: [
             { label: 'GitHub', url: 'https://github.com/ManishModak/necro-pet', icon: 'github' },

@@ -29,6 +29,8 @@
     'textarea:not([disabled])',
     'input:not([disabled])',
     'select:not([disabled])',
+    'summary',
+    'video[controls]',
     '[tabindex]:not([tabindex="-1"])'
   ].join(',');
 
@@ -100,12 +102,19 @@
   }
 
   function getDetail(id) {
-    return window.PROJECT_DETAILS && window.PROJECT_DETAILS[id];
+    const details = window.PROJECT_DETAILS;
+    return details && Object.hasOwn(details, id) ? details[id] : null;
   }
 
   function getDetailHashId() {
-    const hash = window.location.hash || '';
-    return hash.startsWith('#detail/') ? decodeURIComponent(hash.slice('#detail/'.length)) : '';
+    const hash = window.location.hash;
+    if (!hash.startsWith('#detail/')) return '';
+    try {
+      const id = decodeURIComponent(hash.slice('#detail/'.length));
+      return getDetail(id) ? id : '';
+    } catch {
+      return '';
+    }
   }
 
   function getCategoryLabel(category) {
@@ -154,7 +163,10 @@
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
 
-    if (event.shiftKey && document.activeElement === first) {
+    if (!container.contains(document.activeElement)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    } else if (event.shiftKey && document.activeElement === first) {
       event.preventDefault();
       last.focus();
     } else if (!event.shiftKey && document.activeElement === last) {
@@ -177,124 +189,235 @@
     return container;
   }
 
-  function createDetailButton(id, label) {
+  function createDetailLink(id, label) {
     const detail = getDetail(id);
-    const button = createElement('button', {
+    const link = createElement('a', {
       className: 'tile-link tile-link--primary',
       attrs: {
-        type: 'button',
+        href: 'projects/' + encodeURIComponent(id) + '/',
         'data-detail-open': id,
         'aria-label': 'Open case study for ' + (detail ? detail.title : id)
       }
     });
-    button.append(document.createTextNode(label));
-    appendIcon(button, 'details');
-    return button;
+    link.append(document.createTextNode(label));
+    appendIcon(link, 'details');
+    return link;
   }
 
-  // Muted looping video that main.js plays only while it is on screen.
-  function createLoopVideo(src, poster, fit) {
+  function createLoopVideo(src, poster, fit, title) {
+    const media = createElement('div', { className: 'tile-media' });
     const video = createElement('video', {
       className: 'tile-video tile-video--' + (fit || 'cover'),
-      attrs: {
-        src: src,
-        poster: poster,
-        loop: true,
-        muted: true,
-        playsinline: true,
-        preload: 'none',
-        'data-inview-play': true,
-        'aria-hidden': 'true'
-      }
+      attrs: { poster, loop: true, muted: true, playsinline: true, preload: 'none',
+        'data-src': src, 'aria-hidden': 'true' }
     });
-    video.muted = true;
-    return video;
+    const button = createElement('button', {
+      className: 'media-toggle',
+      text: 'Play preview',
+      attrs: { type: 'button' }
+    });
+    media.append(video, button);
+    bindPreview(video, button, 'preview', title);
+    return media;
   }
 
-  // Animated mock of a PCBuildSage answer: prompt, rule-checked parts, total.
-  function createPcbsVisual() {
-    // Illustrative build; prices add up to the total shown.
-    const parts = [
-      ['CPU', 'Ryzen 5 7600', '\u20b916,990'],
-      ['GPU', 'RTX 4060 8GB', '\u20b927,990'],
-      ['Board', 'B650M DDR5', '\u20b913,200'],
-      ['RAM', '32GB DDR5 6000', '\u20b99,350'],
-      ['PSU', '650W 80+ Gold', '\u20b96,450'],
-      ['More', 'SSD, case, cooler', '\u20b913,797']
-    ];
-    const wrap = createElement('div', { className: 'pcbs', attrs: { 'aria-hidden': 'true' } });
-    wrap.append(createElement('div', { className: 'pcbs-prompt', text: 'Quiet gaming PC under ₹90k, all in stock' }));
-    const list = createElement('ul', { className: 'pcbs-parts' });
-    parts.forEach(([kind, name, price]) => {
-      list.append(createElement('li', null, [
-        createElement('span', { className: 'pcbs-kind', text: kind }),
-        createElement('span', { className: 'pcbs-name', text: name }),
-        createElement('span', { className: 'pcbs-price', text: price }),
-        createElement('span', { className: 'pcbs-check', text: '✓' })
+  function pauseVideos(root = document, except = null) {
+    $$('video', root).forEach((video) => {
+      if (video !== except) video.pause();
+    });
+  }
+
+  function bindPreview(video, button, label, title) {
+    if (!video || !button) return;
+
+    const status = createElement('span', { className: 'media-status sr-only', attrs: { role: 'status' } });
+    video.autoplay = false;
+    video.muted = true;
+    video.preload = 'none';
+    button.after(status);
+    let version = 0;
+    let failed = false;
+
+    function renderButton() {
+      const action = failed ? 'Retry' : video.paused ? 'Play' : 'Pause';
+      button.textContent = action + ' ' + label;
+      const name = action + ' ' + label + (title ? ' for ' + title : '');
+      button.setAttribute('aria-label', name);
+      video.parentElement?.classList.toggle('is-playing', !video.paused);
+    }
+
+    function reportError() {
+      failed = true;
+      status.textContent = 'The ' + label + ' could not play. You can try again or open the case study.';
+      renderButton();
+    }
+
+    function isOnscreen() {
+      const bounds = video.getBoundingClientRect();
+      return bounds.width > 0 && bounds.height > 0 && bounds.bottom > 0
+        && bounds.top < window.innerHeight && bounds.right > 0 && bounds.left < window.innerWidth;
+    }
+
+    function pauseOffscreen() {
+      if (!isOnscreen()) video.pause();
+    }
+
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(pauseOffscreen);
+      observer.observe(video);
+    } else {
+      window.addEventListener('scroll', pauseOffscreen, { passive: true });
+      window.addEventListener('resize', pauseOffscreen, { passive: true });
+      pauseOffscreen();
+    }
+
+    button.addEventListener('click', async () => {
+      if (!video.paused) {
+        version++;
+        video.pause();
+        return;
+      }
+      if (document.hidden || video.closest('[inert]') || !isOnscreen()) return;
+      const thisRequest = ++version;
+      pauseVideos(document, video);
+      if (video.dataset.src && !video.hasAttribute('src')) video.src = video.dataset.src;
+      else if (failed) video.load();
+      failed = false;
+      status.textContent = '';
+      try {
+        const playback = video.play();
+        renderButton();
+        await playback;
+        if (thisRequest !== version || document.hidden || video.closest('[inert]') || !isOnscreen()) video.pause();
+      } catch (error) {
+        if (thisRequest === version && error.name !== 'AbortError') reportError();
+      }
+      renderButton();
+    });
+    ['play', 'pause', 'ended'].forEach((event) => video.addEventListener(event, renderButton));
+    video.addEventListener('error', reportError);
+    renderButton();
+  }
+
+  function initPreviewControls() {
+    bindPreview($('#hero-film'), $('#hero-play'), 'film', 'Ourora');
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) pauseVideos();
+    });
+  }
+
+  function createBenchmarkVisual(visual) {
+    const label = visual.context + ': ' + visual.rows.map(row => row.label + ' ' + row.value + ' ' + visual.unit).join(', ') + '. ' + visual.note + '.';
+    const benchmark = createElement('div', { className: 'benchmark', attrs: { role: 'img', 'aria-label': label } });
+    benchmark.append(
+      createElement('p', { className: 'benchmark-kicker', text: visual.context }),
+      createElement('div', { className: 'benchmark-head' }, [
+        createElement('span', { className: 'benchmark-value', text: visual.result }),
+        createElement('span', { className: 'benchmark-unit', text: visual.metric })
+      ])
+    );
+    const bars = createElement('div', { className: 'benchmark-bars' });
+    const max = Math.max(...visual.rows.map(row => row.value));
+    visual.rows.forEach(row => {
+      const bar = createElement('span', { className: 'benchmark-bar' });
+      bar.style.setProperty('--bar', row.value / max * 100 + '%');
+      bars.append(createElement('div', { className: 'benchmark-row' }, [
+        createElement('span', { text: row.label }),
+        createElement('span', { className: 'benchmark-track' }, [bar]),
+        createElement('span', { className: 'benchmark-number', text: String(row.value) })
       ]));
     });
-    wrap.append(list);
-    wrap.append(createElement('div', { className: 'pcbs-total' }, [
-      createElement('span', { text: 'Socket · DDR5 · PSU headroom verified' }),
-      createElement('strong', { text: '₹87,777' })
-    ]));
-    return wrap;
+    benchmark.append(bars, createElement('p', { className: 'benchmark-note', text: visual.unit + ' · ' + visual.note }));
+    return benchmark;
   }
 
-  // Bar comparison for MobileSpec's decode speed result.
-  function createMobilespecVisual() {
-    const wrap = createElement('div', { className: 'mspec', attrs: { 'aria-hidden': 'true' } });
-    wrap.append(createElement('div', { className: 'mspec-big' }, [
-      createElement('span', { text: '2.07' }),
-      createElement('small', { text: '× faster decode' })
-    ]));
-    [['Stock llama.cpp', '5.39 tok/s', 48], ['MobileSpec', '11.18 tok/s', 100]].forEach(([label, value, width]) => {
-      const row = createElement('div', { className: 'mspec-row' });
-      row.append(createElement('span', { className: 'mspec-label', text: label }));
-      const bar = createElement('span', { className: 'mspec-bar' });
-      bar.style.setProperty('--w', width + '%');
-      row.append(bar, createElement('span', { className: 'mspec-value', text: value }));
-      wrap.append(row);
-    });
-    return wrap;
-  }
-
-  function createTileVisual(visual) {
+  function createTileVisual(visual, item) {
     const holder = createElement('div', { className: 'tile-visual tile-visual--' + (visual ? visual.type : 'none') });
     if (!visual) return holder;
 
-    if (visual.type === 'video') {
-      holder.append(createLoopVideo(visual.src, visual.poster, visual.fit));
-    } else if (visual.type === 'youtube') {
-      holder.append(createElement('img', {
+    if (visual.type === 'benchmark') {
+      holder.append(createBenchmarkVisual(visual));
+    } else if (visual.type === 'video') {
+      holder.append(createLoopVideo(visual.src, visual.poster, visual.fit, item.title));
+    } else if (visual.type === 'youtube' || visual.type === 'image') {
+      const src = visual.type === 'image' ? visual.src : 'https://i.ytimg.com/vi/' + visual.id + '/hqdefault.jpg';
+      const image = createElement('img', {
         className: 'tile-thumb',
-        attrs: { src: 'https://i.ytimg.com/vi/' + visual.id + '/hqdefault.jpg', alt: '', loading: 'lazy', decoding: 'async' }
-      }));
-    } else if (visual.type === 'pcbs') {
-      holder.append(createPcbsVisual());
-    } else if (visual.type === 'mobilespec') {
-      holder.append(createMobilespecVisual());
+        attrs: { src, alt: visual.alt || item.title + ' preview', loading: 'lazy', decoding: 'async' }
+      });
+      image.addEventListener('error', () => {
+        image.replaceWith(createElement('p', { className: 'media-error', text: 'Preview unavailable' }));
+      }, { once: true });
+      holder.append(image);
     }
+    if (visual.caption) holder.append(createElement('span', { className: 'tile-media-caption', text: visual.caption }));
     return holder;
   }
 
-  function renderWorkTile(item) {
+  function initFeaturedProjects() {
+    const stage = $('#feature-stage');
+    const picker = $('.feature-picker');
+    if (!stage || !picker) return;
+
+    const captions = {
+      'ourora-connect': 'Production app · 5K+ Play downloads',
+      'mobilespec': 'Measured on Redmi Note 14 5G',
+      'black-box': 'Public aviation data · human review'
+    };
+    const panels = new Map([['ourora-connect', $('[data-feature-panel]', stage)]]);
+    let active = 'ourora-connect';
+
+    function select(id) {
+      if (active === id || !Object.hasOwn(captions, id)) return;
+      const item = window.PORTFOLIO_DATA.projects.find(project => project.id === id);
+      if (!item) return;
+      const previous = panels.get(active);
+      pauseVideos(previous);
+      previous.hidden = true;
+
+      let panel = panels.get(id);
+      if (!panel) {
+        panel = createElement('div', { className: 'hero-media', dataset: { featurePanel: id } });
+        if (item.visual.type === 'benchmark') {
+          panel.classList.add('hero-media--chart');
+          panel.append(createBenchmarkVisual(item.visual));
+        } else {
+          const media = createLoopVideo(item.visual.src, item.visual.poster, item.visual.fit, item.title);
+          panel.append(media);
+        }
+        panels.set(id, panel);
+        stage.append(panel);
+      }
+      panel.hidden = false;
+      active = id;
+
+      $$('button[data-feature]', picker).forEach(button => button.setAttribute('aria-pressed', String(button.dataset.feature === id)));
+      $('.feature-title').textContent = item.title;
+      $('.feature-sub').textContent = captions[id];
+      const link = $('.feature-arrow');
+      link.href = 'projects/' + encodeURIComponent(id) + '/';
+      link.dataset.detailOpen = id;
+      link.setAttribute('aria-label', 'Open ' + item.title + ' case study');
+    }
+
+    $$('button[data-feature]', picker).forEach(button => button.addEventListener('click', () => select(button.dataset.feature)));
+  }
+
+  function renderWorkTile(item, index) {
     const hasDetail = Boolean(getDetail(item.id));
     const tile = createElement('article', {
-      className: 'tile tile--' + (item.size || 'sm') + (hasDetail ? ' clickable-card' : ''),
-      attrs: hasDetail
-        ? { tabindex: '0', 'data-id': item.id, 'aria-label': 'Open case study for ' + item.title }
-        : null
-    });
-    tile.addEventListener('pointermove', (event) => {
-      const rect = tile.getBoundingClientRect();
-      tile.style.setProperty('--mx', event.clientX - rect.left + 'px');
-      tile.style.setProperty('--my', event.clientY - rect.top + 'px');
+      className: 'tile tile--' + (item.size || 'sm'),
+      attrs: { 'data-id': item.id }
     });
 
-    tile.append(createTileVisual(item.visual));
+    tile.append(createTileVisual(item.visual, item));
 
     const body = createElement('div', { className: 'tile-body' });
+    body.append(createElement('span', {
+      className: 'tile-index',
+      text: String(index + 1).padStart(2, '0') + (item.category ? ' / ' + item.category : ''),
+      attrs: { 'aria-hidden': 'true' }
+    }));
     body.append(createElement('h3', { className: 'tile-title', text: item.title }));
     if (item.context) body.append(createElement('p', { className: 'tile-context', text: item.context }));
     if (item.metric) {
@@ -303,11 +426,22 @@
         ' ' + item.metric.label
       ]));
     }
-    // The stack lives in the case study, not on the card.
     body.append(createElement('p', { className: 'tile-desc', text: item.summary }));
 
     const links = renderLinks(item.links);
-    if (hasDetail) links.append(createDetailButton(item.id, 'Case study'));
+    if (hasDetail) {
+      const detailLink = createDetailLink(item.id, 'Case study');
+      links.prepend(detailLink);
+      tile.classList.add('tile--clickable');
+      tile.addEventListener('click', (event) => {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        if (event.target.closest('a,button,video,input,select,textarea,label,summary,[contenteditable]')) return;
+        const selection = window.getSelection();
+        if (selection && !selection.isCollapsed && (tile.contains(selection.anchorNode) || tile.contains(selection.focusNode))) return;
+        detailLink.focus({ preventScroll: true });
+        detailLink.click();
+      });
+    }
     body.append(links);
 
     tile.append(body);
@@ -315,7 +449,7 @@
   }
 
   // One editorial row per role: dates on the left, role, points and stack on the right.
-  function renderRole(meta, title, org, orgUrl, points, stack, current) {
+  function renderRole(meta, title, org, orgUrl, points, stack, current, impact) {
     const row = createElement('li', { className: 'role' + (current ? ' role--current' : '') });
     row.append(createElement('span', { className: 'role-date', text: meta }));
 
@@ -325,21 +459,25 @@
       ? createElement('a', { className: 'role-org', text: org, attrs: { href: getSafeHref(orgUrl), target: '_blank', rel: 'noopener' } })
       : createElement('span', { className: 'role-org', text: org });
     main.append(heading, orgEl);
+    if (impact) main.append(createElement('p', { className: 'role-impact', text: impact }));
 
-    if (points && points.length) {
-      const list = createElement('ul', { className: 'role-points' });
-      points.forEach((point) => list.append(createElement('li', { text: point })));
-      main.append(list);
-    }
-    if (stack && stack.length) {
-      main.append(createElement('p', { className: 'role-stack', text: stack.join(', ') }));
+    if (points?.length || stack?.length) {
+      const disclosure = createElement('details', { className: 'role-disclosure' });
+      disclosure.append(createElement('summary', { className: 'role-summary', text: 'Details', attrs: { 'aria-label': 'Details: ' + org } }));
+      if (points?.length) {
+        const list = createElement('ul', { className: 'role-points' });
+        points.forEach((point) => list.append(createElement('li', { text: point })));
+        disclosure.append(list);
+      }
+      if (stack?.length) disclosure.append(createElement('p', { className: 'role-stack', text: stack.join(', ') }));
+      main.append(disclosure);
     }
     row.append(main);
     return row;
   }
 
   function renderTimelineItem(item) {
-    return renderRole(item.duration, item.role, item.organization, item.organizationUrl, item.points, item.tags, item.current);
+    return renderRole(item.duration, item.role, item.organization, item.organizationUrl, item.points, item.tags, item.current, item.impact);
   }
 
   function renderEducation(edu) {
@@ -375,20 +513,7 @@
     }
     if (more) more.replaceChildren(...data.moreBuilds.map(renderMoreBuild));
   }
-  function initSmoothScroll() {
-    $$('a[href^="#"]').forEach((link) => {
-      link.addEventListener('click', (event) => {
-        const targetId = link.getAttribute('href');
-        if (!targetId || targetId === '#' || targetId.startsWith('#detail/')) return;
-
-        const target = document.querySelector(targetId);
-        if (!target) return;
-
-        event.preventDefault();
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-    });
-  }
+  // Native anchors preserve browser history and keyboard navigation.
 
   function initNavScroll() {
     const nav = $('.nav');
@@ -409,68 +534,71 @@
     }, { passive: true });
   }
 
-  // Plays muted loop videos and CSS visuals only while they are visible.
-  function initInViewMedia() {
-    const items = $$('[data-inview-play], .tile-visual--pcbs, .tile-visual--mobilespec');
-    if (!('IntersectionObserver' in window)) return;
-
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        const el = entry.target;
-        el.classList.toggle('is-playing', entry.isIntersecting);
-        if (el.tagName !== 'VIDEO') return;
-        if (entry.isIntersecting) {
-          el.play().catch(() => {});
-        } else {
-          el.pause();
-        }
-      });
-    }, { threshold: 0.25 });
-
-    items.forEach((item) => observer.observe(item));
-  }
-
   function initCopyEmail() {
     $$('[data-copy]').forEach((button) => {
-      button.addEventListener('click', () => {
-        const value = button.dataset.copy;
-        const done = () => {
+      const status = createElement('span', { className: 'copy-status sr-only', attrs: { role: 'status' } });
+      (button.closest('.contact-email') || button).after(status);
+      let reset;
+      button.addEventListener('click', async () => {
+        try {
+          if (!navigator.clipboard) throw new Error('Clipboard unavailable');
+          await navigator.clipboard.writeText(button.dataset.copy);
           button.classList.add('copied');
-          button.setAttribute('aria-label', 'Copied');
-          window.setTimeout(() => {
+          status.classList.add('sr-only');
+          status.textContent = 'Email address copied.';
+          clearTimeout(reset);
+          reset = window.setTimeout(() => {
             button.classList.remove('copied');
-            button.setAttribute('aria-label', 'Copy email address');
+            status.textContent = '';
           }, 1600);
-        };
-        if (navigator.clipboard) {
-          navigator.clipboard.writeText(value).then(done, () => {});
+        } catch {
+          button.classList.remove('copied');
+          clearTimeout(reset);
+          status.classList.remove('sr-only');
+          status.textContent = 'Could not copy. Select and copy the email address instead.';
         }
       });
     });
   }
+
   function initActiveNav() {
-    const sections = $$('section[id], .scroll-section[id]');
     const navLinks = $$('.nav-link');
-    if (!sections.length || !navLinks.length) return;
+    const entries = navLinks.map((link) => ({
+      link, section: document.getElementById(link.getAttribute('href')?.slice(1))
+    })).filter((entry) => entry.section);
+    if (!entries.length) return;
+    let ticking = false;
 
-    if (!('IntersectionObserver' in window)) return;
+    function update() {
+      if (document.body.classList.contains('detail-open')) {
+        ticking = false;
+        return;
+      }
+      const line = Math.min(180, window.innerHeight * 0.35);
+      const scroller = document.scrollingElement;
+      const atBottom = scroller && scroller.scrollHeight > scroller.clientHeight
+        && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
+      const visible = atBottom ? entries.at(-1) : entries.filter(({ section }) => section.getBoundingClientRect().top <= line).at(-1);
+      entries.forEach(({ link }) => {
+        const active = link === visible?.link;
+        link.classList.toggle('nav-link--active', active);
+        if (active) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+      ticking = false;
+    }
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+    function queueUpdate() {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    }
 
-        if (!visible) return;
-
-        navLinks.forEach((link) => link.classList.remove('nav-link--active'));
-        const activeLink = $('.nav-link[href="#' + visible.target.id + '"]');
-        if (activeLink) activeLink.classList.add('nav-link--active');
-      },
-      { threshold: [0.15, 0.3, 0.6], rootMargin: '-90px 0px -45% 0px' }
-    );
-
-    sections.forEach((section) => observer.observe(section));
+    update();
+    window.addEventListener('scroll', queueUpdate, { passive: true });
+    window.addEventListener('resize', queueUpdate, { passive: true });
+    window.addEventListener('hashchange', queueUpdate);
   }
 
   function initDetailPage() {
@@ -486,6 +614,10 @@
     let savedScrollY = 0;
     let savedHash = '';
     let previouslyFocused = null;
+    let pendingCloseTarget = null;
+    let waitingForBack = false;
+    let restoreViaCard = false;
+    detailPage.inert = true;
 
     function renderBreadcrumbs(detail) {
       const categoryLabel = getCategoryLabel(detail.category);
@@ -503,17 +635,15 @@
       breadcrumbs.replaceChildren(homeWrapper, separatorA, categoryWrapper, separatorB, current);
 
       home.addEventListener('click', (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        closeDetail({ restoreUrl: true, restoreFocus: true });
+        requestClose('#hero');
       });
 
       category.addEventListener('click', (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        closeDetail({ restoreUrl: true, restoreFocus: false });
-        window.setTimeout(() => {
-          const target = document.querySelector(categoryAnchor);
-          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, 80);
+        requestClose(categoryAnchor);
       });
     }
 
@@ -542,6 +672,12 @@
           appendIcon(anchor, 'external');
           links.append(anchor);
         });
+        const pageLink = createElement('a', {
+          attrs: { href: 'projects/' + encodeURIComponent(detail.id) + '/', target: '_blank', rel: 'noopener' },
+          text: 'Project page'
+        });
+        appendIcon(pageLink, 'external');
+        links.append(pageLink);
         add('Links', links);
       }
       return meta;
@@ -557,46 +693,78 @@
       return row;
     }
 
-    // Builds the viewer media and reports its real shape so the frame can match it.
-    function createStageMedia(item, onSize) {
+    function createStageMedia(item, onSize, onError) {
       if (isTrueVideo(item.url)) {
         const video = createElement('video', {
-          attrs: { src: item.url, poster: item.poster, controls: true, autoplay: true, muted: true, loop: true, playsinline: true, preload: 'metadata' }
+          attrs: { src: item.url, poster: item.poster, controls: true, playsinline: true, preload: 'none',
+            'aria-label': item.caption || 'Project video' }
         });
-        video.muted = true;
         video.addEventListener('loadedmetadata', () => onSize(video.videoWidth, video.videoHeight), { once: true });
-        video.addEventListener('error', () => onSize(16, 9), { once: true });
+        if (item.poster && !(item.width && item.height)) {
+          const poster = new Image();
+          poster.onload = () => {
+            if (!video.videoWidth) onSize(poster.naturalWidth, poster.naturalHeight);
+          };
+          poster.src = item.poster;
+        }
+        video.addEventListener('error', onError, { once: true });
+        video.addEventListener('play', () => pauseVideos(document, video));
         return video;
       }
       const img = createElement('img', { attrs: { alt: item.caption || '', decoding: 'async' } });
       img.addEventListener('load', () => onSize(img.naturalWidth, img.naturalHeight), { once: true });
-      img.addEventListener('error', () => onSize(16, 9), { once: true });
+      img.addEventListener('error', onError, { once: true });
       img.src = item.url;
       return img;
     }
 
-    // One large viewer; thumbnails underneath swap what it shows.
     function renderStage(media) {
       const wrapper = createElement('section', { className: 'cs-stage', attrs: { 'aria-label': 'Demos and media' } });
       const screen = createElement('div', { className: 'cs-stage-screen' });
-      const caption = createElement('p', { className: 'cs-stage-caption' });
+      const caption = createElement('p', { className: 'cs-stage-caption', attrs: { 'aria-live': 'polite' } });
       wrapper.append(screen, caption);
 
-      const thumbs = media.length > 1 ? createElement('div', { className: 'cs-thumbs', attrs: { role: 'tablist' } }) : null;
+      const thumbs = media.length > 1 ? createElement('div', { className: 'cs-thumbs', attrs: { role: 'group', 'aria-label': 'Select a preview' } }) : null;
+      let selected = -1;
+      let failed = false;
 
       function show(index) {
+        if (index === selected && !failed) return;
+        selected = index;
+        failed = false;
         const item = media[index];
+        pauseVideos(screen);
         screen.classList.remove('sized');
-        screen.replaceChildren(createStageMedia(item, (w, h) => {
-          if (!w || !h) return;
+        screen.style.removeProperty('--ar');
+        if (item.width && item.height) {
+          screen.style.setProperty('--ar', String(item.width / item.height));
+          screen.classList.add('sized');
+        }
+        const stageMedia = createStageMedia(item, (w, h) => {
+          if (!w || !h || !stageMedia.isConnected || !screen.contains(stageMedia)) return;
           screen.style.setProperty('--ar', String(w / h));
           screen.classList.add('sized');
-        }));
+        }, () => {
+          if (screen.contains(stageMedia)) {
+            failed = true;
+            const error = createElement('p', { className: 'cs-media-error', text: 'This preview could not load.', attrs: { role: 'status' } });
+            const retry = createElement('button', { className: 'cs-media-retry', text: 'Try again', attrs: { type: 'button' } });
+            const restoreFocus = document.activeElement === stageMedia;
+            retry.addEventListener('click', () => {
+              show(index);
+              const target = $('video', screen) || thumbs?.children[index] || detailBack;
+              target.focus({ preventScroll: true });
+            });
+            screen.replaceChildren(createElement('div', { className: 'cs-media-fallback' }, [error, retry]));
+            if (restoreFocus) retry.focus({ preventScroll: true });
+          }
+        });
+        screen.replaceChildren(stageMedia);
         caption.textContent = item.caption || '';
         if (!thumbs) return;
         Array.from(thumbs.children).forEach((thumb, i) => {
           thumb.classList.toggle('active', i === index);
-          thumb.setAttribute('aria-selected', i === index ? 'true' : 'false');
+          thumb.setAttribute('aria-pressed', i === index ? 'true' : 'false');
         });
       }
 
@@ -604,18 +772,20 @@
         media.forEach((item, index) => {
           const thumb = createElement('button', {
             className: 'cs-thumb',
-            attrs: { type: 'button', role: 'tab', 'aria-label': 'Show: ' + (item.caption || 'media ' + (index + 1)) }
+            attrs: { type: 'button', 'aria-label': 'Show: ' + (item.caption || 'media ' + (index + 1)) }
           });
-          if (item.poster) {
-            thumb.append(createElement('img', { attrs: { src: item.poster, alt: '', loading: 'lazy' } }));
-          } else if (isTrueVideo(item.url)) {
-            const preview = createElement('video', { attrs: { src: item.url + '#t=1', muted: true, playsinline: true, preload: 'metadata' } });
-            preview.muted = true;
-            thumb.append(preview);
+          const poster = item.poster || (!isTrueVideo(item.url) && item.url);
+          if (poster) {
+            const thumbnail = createElement('img', { attrs: { src: poster, alt: '', loading: 'lazy', decoding: 'async' } });
+            thumbnail.addEventListener('error', () => {
+              thumbnail.remove();
+              if (isTrueVideo(item.url)) appendIcon(thumb, 'video');
+            }, { once: true });
+            thumb.append(thumbnail);
           } else {
-            thumb.append(createElement('img', { attrs: { src: item.url, alt: '', loading: 'lazy' } }));
+            appendIcon(thumb, 'video');
           }
-          thumb.append(createElement('span', { text: item.caption || '' }));
+          thumb.append(createElement('span', { text: item.caption || 'View media' }));
           thumb.addEventListener('click', () => show(index));
           thumbs.append(thumb);
         });
@@ -653,9 +823,9 @@
     function renderNext(detail) {
       const next = getNextDetail(detail.id);
       if (!next) return null;
-      const button = createElement('button', {
+      const button = createElement('a', {
         className: 'cs-next',
-        attrs: { type: 'button', 'data-detail-open': next.id }
+        attrs: { href: 'projects/' + encodeURIComponent(next.id) + '/', 'data-detail-open': next.id }
       });
       button.append(
         createElement('span', { className: 'cs-next-label', text: 'Next case study' }),
@@ -687,25 +857,31 @@
 
       const next = renderNext(detail);
       if (next) {
-        // js/sea.js swims a creature through this slot, towards the next case study.
-        content.append(createElement('div', { className: 'cs-signoff', attrs: { 'aria-hidden': 'true' } }), next);
+        content.append(next);
       }
       return content;
     }
 
-    function openDetail(id, options) {
+    function openDetail(id, options = {}) {
       const detail = getDetail(id);
-      if (!detail) return;
-
-      const opts = Object.assign({ pushHistory: true }, options || {});
+      if (!detail || currentDetailId === id) return;
       const wasOpen = Boolean(currentDetailId);
 
       if (!wasOpen) {
         savedScrollY = window.scrollY;
-        savedHash = window.location.hash && !window.location.hash.startsWith('#detail/') ? window.location.hash : '';
-        previouslyFocused = document.activeElement;
+        previouslyFocused = options.trigger || document.activeElement;
+        restoreViaCard = !options.trigger && !history.state?.portfolioDetail;
+        if (options.updateHistory) {
+          savedHash = window.location.hash || '';
+        } else {
+          savedHash = history.state?.returnHash || getCategoryAnchor(detail.category);
+          if (history.state?.portfolioDetail && Number.isFinite(history.state.returnScrollY)) {
+            savedScrollY = history.state.returnScrollY;
+          }
+        }
       }
 
+      pauseVideos();
       currentDetailId = id;
       renderBreadcrumbs(detail);
       detailBody.replaceChildren(renderDetailContent(detail));
@@ -713,107 +889,129 @@
 
       document.body.classList.add('detail-open');
       detailPage.classList.add('detail--active');
+      detailPage.inert = false;
       detailPage.setAttribute('aria-hidden', 'false');
-      if (contentWrapper) contentWrapper.setAttribute('inert', '');
+      if (contentWrapper) contentWrapper.inert = true;
 
-      if (opts.pushHistory) {
-        // Moving between case studies replaces the entry so Back still returns to the page.
+      if (options.updateHistory) {
         const method = wasOpen ? 'replaceState' : 'pushState';
-        history[method]({ detailId: id }, '', '#detail/' + encodeURIComponent(id));
+        const hasReturnEntry = !wasOpen || history.state?.portfolioDetail;
+        const state = hasReturnEntry ? { portfolioDetail: true, returnHash: savedHash, returnScrollY: savedScrollY } : null;
+        history[method](state, '', '#detail/' + encodeURIComponent(id));
       }
 
       requestAnimationFrame(() => {
-        detailBack.focus({ preventScroll: true });
+        if (currentDetailId === id) detailBack.focus({ preventScroll: true });
       });
     }
 
-    function closeDetail(options) {
+    function getCardLink(id) {
+      return $$('.tile-link--primary').find((link) => link.dataset.detailOpen === id);
+    }
+
+    function closeDetail(target = '') {
       if (!currentDetailId) return;
-
-      const opts = Object.assign({ restoreUrl: true, restoreFocus: true }, options || {});
-      const focusTarget = previouslyFocused;
-
+      const previousId = currentDetailId;
+      const focusTarget = previouslyFocused?.matches('a,button,summary,[tabindex]') ? previouslyFocused : getCardLink(previousId);
       currentDetailId = '';
-      $$('video', detailBody).forEach((video) => video.pause());
+      pauseVideos(detailBody);
+      if (detailPage.contains(document.activeElement)) document.activeElement.blur();
       detailPage.classList.remove('detail--active');
       detailPage.setAttribute('aria-hidden', 'true');
+      detailPage.inert = true;
       document.body.classList.remove('detail-open');
-      if (contentWrapper) contentWrapper.removeAttribute('inert');
+      if (contentWrapper) contentWrapper.inert = false;
+      detailBody.replaceChildren();
 
-      if (opts.restoreUrl && window.location.hash.startsWith('#detail/')) {
-        const cleanUrl = window.location.pathname + window.location.search + (savedHash || '');
-        history.replaceState(null, '', cleanUrl);
+      if (target) {
+        const element = document.getElementById(target.slice(1));
+        if (element) {
+          element.scrollIntoView({ behavior: 'instant', block: 'start' });
+          const focusElement = $('h1,h2', element) || element;
+          if (!focusElement.hasAttribute('tabindex')) focusElement.setAttribute('tabindex', '-1');
+          focusElement.focus({ preventScroll: true });
+          return;
+        }
       }
 
+      const useCard = restoreViaCard;
       requestAnimationFrame(() => {
-        window.scrollTo(0, savedScrollY);
-        if (opts.restoreFocus && focusTarget && typeof focusTarget.focus === 'function') {
-          focusTarget.focus({ preventScroll: true });
-        }
+        if (currentDetailId) return;
+        if (useCard && focusTarget) focusTarget.scrollIntoView({ behavior: 'instant', block: 'center' });
+        else window.scrollTo({ top: savedScrollY, behavior: 'instant' });
+        focusTarget?.focus({ preventScroll: true });
       });
     }
 
-    function isInteractiveClick(event) {
-      return Boolean(event.target.closest('a, button'));
+    function requestClose(target = '') {
+      if (!currentDetailId || waitingForBack) return;
+      if (history.state?.portfolioDetail) {
+        pendingCloseTarget = target;
+        waitingForBack = true;
+        history.back();
+      } else {
+        history.replaceState(null, '', window.location.pathname + window.location.search + (target || savedHash));
+        closeDetail(target);
+      }
     }
 
     document.addEventListener('click', (event) => {
       const trigger = event.target.closest('[data-detail-open]');
-      if (trigger) {
-        event.preventDefault();
-        event.stopPropagation();
-        openDetail(trigger.getAttribute('data-detail-open'));
-        return;
-      }
-
-      const card = event.target.closest('.clickable-card');
-      if (!card || isInteractiveClick(event)) return;
-
-      openDetail(card.getAttribute('data-id'));
-    });
-
-    document.addEventListener('keydown', (event) => {
-      const card = event.target.closest('.clickable-card');
-      if (!card || event.target !== card) return;
-      if (event.key !== 'Enter' && event.key !== ' ') return;
-
+      if (!trigger || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const id = trigger.getAttribute('data-detail-open');
+      if (!getDetail(id)) return;
       event.preventDefault();
-      openDetail(card.getAttribute('data-id'));
+      openDetail(id, { updateHistory: true, trigger });
     });
 
-    detailBack.addEventListener('click', () => closeDetail({ restoreUrl: true, restoreFocus: true }));
+    detailBack.addEventListener('click', () => requestClose());
 
     window.addEventListener('keydown', (event) => {
       if (!currentDetailId) return;
-
       if (event.key === 'Escape') {
         event.preventDefault();
-        closeDetail({ restoreUrl: true, restoreFocus: true });
+        requestClose();
       } else {
         trapFocus(event, detailPage);
       }
     });
 
-    window.addEventListener('popstate', () => {
+    function syncHistory() {
       const id = getDetailHashId();
-      if (id && getDetail(id)) {
-        openDetail(id, { pushHistory: false });
+      if (id) {
+        waitingForBack = false;
+        pendingCloseTarget = null;
+        openDetail(id);
       } else if (currentDetailId) {
-        closeDetail({ restoreUrl: false, restoreFocus: true });
+        const preferred = pendingCloseTarget;
+        const hash = window.location.hash;
+        const target = preferred || (hash !== savedHash && document.getElementById(hash.slice(1)) ? hash : '');
+        pendingCloseTarget = null;
+        waitingForBack = false;
+        if (preferred) history.replaceState(null, '', window.location.pathname + window.location.search + preferred);
+        closeDetail(target);
       }
-    });
-
-    const initialId = getDetailHashId();
-    if (initialId && getDetail(initialId)) {
-      openDetail(initialId, { pushHistory: false });
     }
+
+    window.addEventListener('popstate', syncHistory);
+    window.addEventListener('hashchange', syncHistory);
+    // A detail video must be visible within this scroll container to keep playing.
+    detailBody.addEventListener('scroll', () => {
+      const frame = detailBody.getBoundingClientRect();
+      $$('video', detailBody).forEach((video) => {
+        const rect = video.getBoundingClientRect();
+        if (rect.bottom <= frame.top || rect.top >= frame.bottom) video.pause();
+      });
+    }, { passive: true });
+
+    syncHistory();
   }
 
   function init() {
     renderDataDrivenContent();
-    initSmoothScroll();
     initNavScroll();
-    initInViewMedia();
+    initPreviewControls();
+    initFeaturedProjects();
     initCopyEmail();
     initActiveNav();
     initDetailPage();
