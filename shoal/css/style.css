@@ -1,0 +1,492 @@
+/* ============================================
+   White fish and one koi in black water. Text sits straight on the water; only footage has a frame, and
+   that frame is made of fish (js/shoal.js). Case studies are in detail.css.
+   ============================================ */
+
+:root {
+  --water: #000;
+  --deep: #000;
+  --ink: #ffffff;
+  --ink-soft: rgba(255, 255, 255, 0.8);
+  --line: rgba(255, 255, 255, 0.28);
+  --koi: #ff7a1a;
+  --font: 'Mona Sans', system-ui, sans-serif;
+  --gutter: clamp(20px, 4vw, 64px);
+  --radius: 26px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--water);
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font);
+  font-size: 1.125rem;
+  line-height: 1.5;
+  color: var(--ink);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2 {
+  font-stretch: 125%;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: clamp(2.3rem, 4.3vw, 4.2rem);
+}
+
+p {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: rgba(255, 255, 255, 0.45);
+  text-underline-offset: 0.24em;
+  transition: text-decoration-color 0.2s;
+}
+
+a:hover {
+  text-decoration-color: var(--koi);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--koi);
+  outline-offset: 5px;
+  border-radius: 4px;
+}
+
+img,
+video {
+  display: block;
+  max-width: 100%;
+}
+
+.water {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#sea-canvas {
+  opacity: 0;
+  transition: opacity 1.2s;
+}
+
+#sea-canvas.ready {
+  opacity: 1;
+}
+
+.content-wrapper {
+  position: relative;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em 1.5em;
+  font-weight: 600;
+}
+
+/* ---------- Nav ---------- */
+.nav {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px var(--gutter);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.nav nav {
+  display: flex;
+  gap: clamp(16px, 2.4vw, 34px);
+}
+
+.nav nav a {
+  text-decoration-color: transparent;
+}
+
+.nav nav a:hover {
+  text-decoration-color: var(--koi);
+}
+
+.nav-home svg {
+  display: block;
+  width: 44px;
+}
+
+/* ---------- Hero ---------- */
+.hero {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 92px var(--gutter) 40px;
+}
+
+.hero-name {
+  margin: auto 0;
+  font-size: min(23vw, 36vh);
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+}
+
+.hero-name span {
+  display: block;
+  width: max-content;
+}
+
+.hero-name span + span {
+  margin-left: auto;
+}
+
+/* The fish are the letters; the text stays for readers, search and selection. */
+.has-shoal .hero-name {
+  color: transparent;
+}
+
+.hero-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px 40px;
+  font-size: clamp(1.15rem, 1.6vw, 1.45rem);
+  line-height: 1.35;
+}
+
+/* ---------- Projects ---------- */
+.station {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+  align-items: center;
+  gap: clamp(48px, 8vw, 130px);
+  padding: 90px var(--gutter);
+}
+
+.station--flip {
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+}
+
+.station--flip .stage {
+  order: 2;
+}
+
+.station-text {
+  display: grid;
+  gap: 22px;
+  font-size: clamp(1.15rem, 1.5vw, 1.35rem);
+}
+
+.station-text p:not(.links) {
+  max-width: 25em;
+}
+
+/* The shoal takes a shape here, then opens (.is-open) onto the footage. */
+.stage {
+  display: grid;
+  place-items: center;
+  min-height: min(66vh, 600px);
+}
+
+.stage-media {
+  width: min(100%, calc(min(66vh, 600px) * (var(--ar, 1.6))));
+  aspect-ratio: var(--ar);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.stage-media video,
+.stage-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.has-shoal .stage:not(.is-open) .stage-media {
+  opacity: 0;
+  transform: scale(0.94);
+  pointer-events: none;
+}
+
+.stage.is-open .stage-media {
+  transition: opacity 0.7s 0.15s, transform 0.9s 0.1s var(--ease);
+}
+
+/* MobileSpec: the same words written at the two measured speeds. */
+.race {
+  width: min(100%, 800px);
+  aspect-ratio: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px 36px;
+  padding: clamp(22px, 2.6vw, 38px);
+  background: var(--deep);
+}
+
+.race h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.race h3 span {
+  display: block;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.race-lane p {
+  position: relative;
+  margin-top: 16px;
+  font-size: 1.05rem;
+  line-height: 1.5;
+  text-wrap: wrap;
+}
+
+.race-lane .todo {
+  visibility: hidden;
+}
+
+.race-again {
+  grid-column: 1 / -1;
+  justify-self: start;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.45);
+  text-underline-offset: 0.24em;
+}
+
+.race-again:hover {
+  text-decoration-color: var(--koi);
+}
+
+/* ---------- About ---------- */
+.about {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 56px clamp(48px, 8vw, 130px);
+  align-items: center;
+  padding: 140px var(--gutter);
+}
+
+.about-medals {
+  height: min(44vh, 380px);
+}
+
+.about-lead {
+  display: grid;
+  gap: 22px;
+  font-size: clamp(1.15rem, 1.5vw, 1.35rem);
+}
+
+.about-lead p {
+  max-width: 28em;
+}
+
+.roles {
+  grid-column: 1 / -1;
+  list-style: none;
+  margin-top: 40px;
+}
+
+.roles li {
+  display: grid;
+  grid-template-columns: 5fr 6fr 3fr;
+  gap: 4px clamp(20px, 3vw, 40px);
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+  font-size: clamp(1.1rem, 1.6vw, 1.4rem);
+}
+
+.roles span {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.roles strong {
+  font-weight: 700;
+}
+
+.roles em {
+  font-style: normal;
+}
+
+.roles a,
+.roles em {
+  justify-self: start;
+}
+
+.also {
+  grid-column: 1 / -1;
+  max-width: 44em;
+  color: var(--ink-soft);
+}
+
+.also a {
+  color: var(--ink);
+}
+
+/* ---------- Contact ---------- */
+.contact {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  padding: 60px var(--gutter) 90px;
+  text-align: center;
+}
+
+.contact-fish {
+  width: min(100%, 860px);
+  height: min(48vh, 420px);
+}
+
+.contact h2 {
+  font-size: clamp(2.3rem, 5.4vw, 5rem);
+}
+
+.contact-email {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px 20px;
+  font-size: clamp(1.25rem, 2.2vw, 1.8rem);
+}
+
+.contact-email button {
+  min-width: 5.6em;
+  padding: 0.5em 1.1em;
+  border-radius: 99px;
+  background: var(--koi);
+  color: #14060a;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.contact .links {
+  justify-content: center;
+}
+
+/* ---------- Small screens ---------- */
+@media (max-width: 860px) {
+  .station,
+  .station--flip {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 52px;
+    padding: 70px var(--gutter);
+  }
+
+  .station--flip .stage {
+    order: 0;
+  }
+
+  .stage {
+    min-height: 46vh;
+  }
+
+  .stage-media {
+    --radius: 18px;
+    width: min(100% - 24px, calc(50vh * (var(--ar, 1.6))));
+  }
+
+  .race {
+    gap: 18px 20px;
+    padding: 20px;
+  }
+
+  .race h3,
+  .race-lane p {
+    font-size: 0.9rem;
+  }
+
+  .about {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 90px var(--gutter);
+  }
+
+  .about-medals {
+    height: 230px;
+  }
+
+  .roles {
+    margin-top: 0;
+  }
+
+  .roles li {
+    grid-template-columns: 1fr;
+    padding: 16px 0;
+  }
+
+  .contact-fish {
+    height: 230px;
+  }
+}
+
+@media (max-width: 600px) {
+  .nav {
+    padding-block: 18px;
+  }
+
+  .nav a[href='#contact'] {
+    display: none;
+  }
+
+  .hero {
+    padding-bottom: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .has-shoal .stage:not(.is-open) .stage-media {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+}

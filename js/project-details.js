@@ -131,3 +131,9 @@ window.PORTFOLIO_PROJECTS = [
     ]
   }
 ];
+
+// Every design sits in its own folder, one below images/.
+window.PORTFOLIO_PROJECTS.forEach(({ media = [] }) => media.forEach((item) => {
+  item.url = '../' + item.url;
+  if (item.poster) item.poster = '../' + item.poster;
+}));

@@ -1,0 +1,109 @@
+/* The dice faces that switch design, and how one design opens over another. */
+.style-switch {
+  display: flex;
+  gap: 2px;
+  margin-left: -7px;
+}
+
+.style-switch a {
+  display: block;
+  padding: 7px;
+  color: #f4f1ec;
+}
+
+.style-switch svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.style-switch rect {
+  fill: rgba(0, 0, 0, 0.5);
+  stroke: currentColor;
+  stroke-opacity: 0.45;
+  stroke-width: 1.5;
+}
+
+.style-switch a:hover rect {
+  stroke-opacity: 1;
+}
+
+.style-switch a:hover svg {
+  transform: rotate(90deg);
+}
+
+.style-switch [aria-current] rect {
+  fill: currentColor;
+  stroke-opacity: 1;
+}
+
+.style-switch [aria-current] circle {
+  fill: #000;
+}
+
+@media (max-width: 600px) {
+  .style-switch a {
+    padding: 7px 4px;
+  }
+
+  .style-switch {
+    margin-left: -4px;
+  }
+
+  .style-switch svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+/* The picture the die ends on, over a design that is still starting. */
+.style-opening {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  transition: opacity 0.45s;
+}
+
+.style-opening.is-done {
+  opacity: 0;
+}
+
+@view-transition {
+  navigation: auto;
+}
+
+.is-switching::view-transition-old(root) {
+  animation: none;
+}
+
+.is-switching::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: pip-open 0.75s cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+
+@keyframes pip-open {
+  from {
+    clip-path: circle(3px at var(--switch-from));
+  }
+
+  to {
+    clip-path: circle(150vmax at var(--switch-from));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .style-switch svg {
+    transition: none;
+  }
+
+  @view-transition {
+    navigation: none;
+  }
+}
