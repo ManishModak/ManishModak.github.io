@@ -16,11 +16,10 @@
   <meta property="og:image" content="https://manishmodak.github.io/images/og.png">
   <meta name="twitter:card" content="summary_large_image">
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- Overpass comes from road signs: letters drawn to be read at night, from far away. -->
-  <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400..900&display=swap" rel="stylesheet">
+  <link rel="preload" href="../fonts/overpass.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="../css/case-study.css">
   <link rel="stylesheet" href="css/detail.css">
 
   <script type="importmap">
@@ -204,7 +203,7 @@
       <section class="about" id="about">
         <div class="about-lead">
           <h2>I learn by building</h2>
-          <p>Mostly in Flutter. Also TypeScript, Next.js, Node.js, Python, C++ and LLM tool calling. Three <a href="https://www.kaggle.com/manishmodak/competitions" target="_blank" rel="noopener">Kaggle bronze medals</a> on the side.</p>
+          <p>Mostly in Flutter. Also TypeScript, Next.js, Node.js, Python, C++ and LLM tool calling. One silver and three bronze <a href="#detail/kaggle" data-detail-open="kaggle">Kaggle medals</a> on the side.</p>
         </div>
         <ol class="roles">
           <li><span>2026 to now</span><strong>Founding Engineer</strong><a href="https://ourora.in" target="_blank" rel="noopener">Ourora Expressions</a></li>
@@ -251,6 +250,7 @@
   </div>
 
   <script src="../js/project-details.js"></script>
+  <script src="../js/shared.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

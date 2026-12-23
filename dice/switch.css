@@ -5,15 +5,31 @@
 }
 
 .style-switch {
+  position: relative;
+}
+
+.style-faces {
   display: flex;
-  gap: 2px;
   margin-left: -7px;
 }
 
-.style-switch a {
+.style-faces a,
+.style-opener {
   display: block;
   padding: 7px;
   color: #f4f1ec;
+  text-decoration: none;
+}
+
+.style-opener {
+  display: none;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.style-faces span {
+  display: none;
 }
 
 .style-switch svg {
@@ -31,35 +47,144 @@
   stroke-width: 1.5;
 }
 
-.style-switch a:hover rect {
+.style-faces a:hover rect {
   stroke-opacity: 1;
 }
 
-.style-switch a:hover svg {
+.style-faces a:hover svg,
+.is-open .style-opener svg {
   transform: rotate(90deg);
 }
 
-.style-switch [aria-current] rect {
+.style-opener rect,
+.style-faces [aria-current] rect {
   fill: currentColor;
   stroke-opacity: 1;
 }
 
-.style-switch [aria-current] circle {
+.style-opener circle,
+.style-faces [aria-current] circle {
   fill: #000;
 }
 
-@media (max-width: 600px) {
-  .style-switch a {
-    padding: 7px 4px;
+/* On a phone: one die in the nav, all six in a tray under it. */
+@media (max-width: 700px) {
+  .style-opener {
+    display: block;
+    margin-left: -10px;
+    padding: 10px;
   }
 
-  .style-switch {
-    margin-left: -4px;
+  .style-faces {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(3, 84px);
+    margin: 0;
+    padding: 8px;
+    border: 1px solid rgba(244, 241, 236, 0.22);
+    border-radius: 18px;
+    background: #000;
+    visibility: hidden;
+    opacity: 0;
+    transform: scale(0.6);
+    transform-origin: 12px 0;
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s, visibility 0s 0.3s;
   }
 
-  .style-switch svg {
-    width: 22px;
-    height: 22px;
+  .is-open .style-faces {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s;
+  }
+
+  .style-faces a {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 12px 4px 10px;
+    font: 500 0.8rem/1.2 system-ui, sans-serif;
+  }
+
+  .style-faces span {
+    display: block;
+  }
+
+  .style-faces svg {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+/* The scrollbar is a domino in the design's colour (--bar, from its style.css), with this
+   face's pips. Firefox only lets a page choose the colours. */
+[data-face='1'] {
+  --bar-pips: radial-gradient(circle 1.6px at 50% calc(50% + 0px), #000 92%, transparent);
+}
+
+[data-face='2'] {
+  --bar-pips: radial-gradient(circle 1.6px at 50% calc(50% + -3.5px), #000 92%, transparent),
+    radial-gradient(circle 1.6px at 50% calc(50% + 3.5px), #000 92%, transparent);
+}
+
+[data-face='3'] {
+  --bar-pips: radial-gradient(circle 1.6px at 50% calc(50% + -7px), #000 92%, transparent),
+    radial-gradient(circle 1.6px at 50% calc(50% + 0px), #000 92%, transparent),
+    radial-gradient(circle 1.6px at 50% calc(50% + 7px), #000 92%, transparent);
+}
+
+[data-face='4'] {
+  --bar-pips: radial-gradient(circle 1.6px at 50% calc(50% + -10.5px), #000 92%, transparent),
+    radial-gradient(circle 1.6px at 50% calc(50% + -3.5px), #000 92%, transparent),
+    radial-gradient(circle 1.6px at 50% calc(50% + 3.5px), #000 92%, transparent),
+    radial-gradient(circle 1.6px at 50% calc(50% + 10.5px), #000 92%, transparent);
+}
+
+[data-face='5'] {
+  --bar-pips: radial-gradient(circle 1.6px at 50% calc(50% + -14px), #000 92%, transparent),
+    radial-gradient(circle 1.6px at 50% calc(50% + -7px), #000 92%, transparent),
+    radial-gradient(circle 1.6px at 50% calc(50% + 0px), #000 92%, transparent),
+    radial-gradient(circle 1.6px at 50% calc(50% + 7px), #000 92%, transparent),
+    radial-gradient(circle 1.6px at 50% calc(50% + 14px), #000 92%, transparent);
+}
+
+[data-face='6'] {
+  --bar-pips: radial-gradient(circle 1.6px at 50% calc(50% + -17.5px), #000 92%, transparent),
+    radial-gradient(circle 1.6px at 50% calc(50% + -10.5px), #000 92%, transparent),
+    radial-gradient(circle 1.6px at 50% calc(50% + -3.5px), #000 92%, transparent),
+    radial-gradient(circle 1.6px at 50% calc(50% + 3.5px), #000 92%, transparent),
+    radial-gradient(circle 1.6px at 50% calc(50% + 10.5px), #000 92%, transparent),
+    radial-gradient(circle 1.6px at 50% calc(50% + 17.5px), #000 92%, transparent);
+}
+
+::-webkit-scrollbar {
+  width: 13px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  min-height: 72px;
+  border: 3px solid transparent;
+  border-radius: 7px;
+  background: var(--bar-pips, none) padding-box, linear-gradient(var(--bar, #f4f1ec), var(--bar, #f4f1ec)) padding-box;
+}
+
+::-webkit-scrollbar-thumb:horizontal {
+  background: linear-gradient(var(--bar, #f4f1ec), var(--bar, #f4f1ec)) padding-box;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--bar, #f4f1ec) transparent;
   }
 }
 
@@ -111,7 +236,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .style-switch svg {
+  .style-switch svg,
+  .style-switch .style-faces {
     transition: none;
   }
 

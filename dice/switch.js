@@ -2,6 +2,7 @@
  * The small dice faces in the nav of every design: each opens the site in another design,
  * keeping the case study you have open. The face you are on rolls the die again.
  * The new design opens as a pip growing out of the face you pressed (switch.css).
+ * On a phone one die shows, and pressing it brings out all of them.
  *
  * Coming in through the die (roll.js), the picture the camera ended on stays up until the
  * design underneath has reached the same moment, so there is no black gap while it starts.
@@ -15,35 +16,60 @@
   const SPOTS = { a: [7, 7], b: [17, 17], c: [17, 7], d: [7, 17], m: [12, 12], l: [7, 12], r: [17, 12] };
   const FACES = { 1: 'm', 2: 'ab', 3: 'amb', 4: 'abcd', 5: 'abcdm', 6: 'abcdlr' };
   const KEY = 'site-switch';
+  document.documentElement.dataset.face = (STYLES.find(({ id }) => id === here) || STYLES[0]).pips; // the scrollbar's pips
 
   const face = (pips) => `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6"/>${
     Array.from(FACES[pips], (spot) => `<circle cx="${SPOTS[spot][0]}" cy="${SPOTS[spot][1]}" r="2.3"/>`).join('')}</svg>`;
 
   function build() {
     const slot = document.querySelector('[data-style-switch]');
-    slot.className = 'style-switch';
-    slot.setAttribute('role', 'group');
-    slot.setAttribute('aria-label', 'Design of this site');
+    slot.classList.add('style-switch');
+    const faces = document.createElement('div');
+    faces.className = 'style-faces';
+    faces.id = 'style-faces';
+    faces.setAttribute('role', 'group');
+    faces.setAttribute('aria-label', 'Design of this site');
     STYLES.forEach(({ id, name, pips }) => {
       const link = document.createElement('a');
       const current = id === here;
       link.href = current ? '../' : `../${id}/`;
-      link.innerHTML = face(pips);
+      link.innerHTML = `${face(pips)}<span>${current ? 'Roll again' : name}</span>`;
       link.title = current ? 'Roll again' : name;
       link.setAttribute('aria-label', current ? `${name}, showing now. Roll again` : `Show the ${name} design`);
       if (current) link.setAttribute('aria-current', 'true');
       link.addEventListener('click', (event) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey) return;
         event.preventDefault();
-        const box = link.getBoundingClientRect();
+        const box = link.firstElementChild.getBoundingClientRect();
         try {
           localStorage.setItem('site-style', id);
           if (!current) sessionStorage.setItem(KEY, `${box.left + box.width / 2}px ${box.top + box.height / 2}px`);
         } catch (error) { /* private mode: no growing pip */ }
         window.location.href = link.href + (current ? '' : window.location.hash);
       });
-      slot.append(link);
+      faces.append(link);
     });
+
+    const opener = document.createElement('button');
+    opener.type = 'button';
+    opener.className = 'style-opener';
+    opener.innerHTML = face((STYLES.find(({ id }) => id === here) || STYLES[0]).pips);
+    opener.setAttribute('aria-label', 'Change the design of this site');
+    opener.setAttribute('aria-controls', faces.id);
+    const open = (on) => {
+      slot.classList.toggle('is-open', on);
+      opener.setAttribute('aria-expanded', String(on));
+    };
+    open(false);
+    opener.addEventListener('click', () => open(!slot.classList.contains('is-open')));
+    document.addEventListener('pointerdown', (event) => { if (!slot.contains(event.target)) open(false); });
+    slot.addEventListener('focusout', (event) => { if (event.relatedTarget && !slot.contains(event.relatedTarget)) open(false); });
+    slot.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !slot.classList.contains('is-open')) return;
+      open(false);
+      opener.focus();
+    });
+    slot.append(opener, faces);
   }
 
   // Arriving from another design: grow from where it was pressed.

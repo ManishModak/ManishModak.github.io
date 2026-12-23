@@ -1,28 +1,17 @@
-/* Full-screen case study. Uses the tokens in style.css. */
-.detail-open {
-  overflow: hidden;
-}
-
+/* The case study page in this design; the page itself is ../../css/case-study.css. */
 .detail-page {
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  background: var(--night);
-  visibility: hidden;
+  --cs-ground: var(--night);
+  --cs-accent: var(--lamp);
+  --cs-weight: 800;
+  --radius: 0;
   opacity: 0;
+  transform: none;
   transition: opacity 0.3s, visibility 0s 0.3s;
 }
 
 .detail-page.detail--active {
-  visibility: visible;
   opacity: 1;
   transition: opacity 0.3s;
-}
-
-.detail-topbar {
-  padding: 20px var(--gutter);
 }
 
 #detail-back {
@@ -30,203 +19,16 @@
   border-radius: 2px;
   background: var(--lamp);
   color: #1a0f04;
-  font-size: 1rem;
-  font-weight: 700;
-}
-
-.detail-content {
-  flex: 1;
-  overflow: hidden auto;
-  padding: 40px var(--gutter) 80px;
-}
-
-.cs {
-  max-width: 1080px;
-  margin: 0 auto;
-}
-
-.cs-title {
-  font-size: clamp(2.5rem, 7vw, 5.6rem);
-}
-
-.cs-lead {
-  max-width: 32em;
-  margin-top: 26px;
-  font-size: clamp(1.2rem, 1.9vw, 1.5rem);
-  line-height: 1.45;
-}
-
-.cs-about {
-  max-width: 44em;
-  margin-top: 20px;
-  color: var(--ink-soft);
-}
-
-.cs .links {
-  margin-top: 26px;
-}
-
-/* Key numbers read as one row of plain statements. */
-.cs-highlights {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 18px clamp(32px, 6vw, 90px);
-  margin-top: 56px;
-}
-
-.cs-highlights dd {
-  font-size: clamp(2rem, 4vw, 3.2rem);
-  font-weight: 800;
-  line-height: 1.1;
-}
-
-.cs-highlights div {
-  display: flex;
-  flex-direction: column-reverse;
-}
-
-.cs-highlights dt {
-  color: var(--ink-soft);
-}
-
-/* The frame takes the media's own shape (--ar, set by main.js), so nothing is cropped. */
-.cs-stage {
-  --stage-h: min(72vh, 680px);
-  margin-top: 64px;
-}
-
-.cs-stage-screen {
-  --ar: 1.7778;
-  position: relative;
-  width: min(100%, calc(var(--stage-h) * var(--ar)));
-  aspect-ratio: var(--ar);
-  overflow: hidden;
-  background: #000;
-  opacity: 0;
-  transition: opacity 0.3s;
-}
-
-.cs-stage-screen.sized {
-  opacity: 1;
-}
-
-.cs-stage-screen video,
-.cs-stage-screen img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.cs-stage-caption {
-  margin-top: 14px;
-  color: var(--ink-soft);
-}
-
-.cs-thumbs {
-  display: flex;
-  gap: 12px;
-  margin-top: 18px;
-  padding: 6px;
-  margin-inline: -6px;
-  overflow-x: auto;
 }
 
 .cs-thumb {
-  flex: 0 0 120px;
-  overflow: hidden;
-  opacity: 0.55;
-  transition: opacity 0.2s;
-}
-
-.cs-thumb video,
-.cs-thumb img {
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
-  background: #000;
-}
-
-.cs-thumb:hover,
-.cs-thumb.active {
-  opacity: 1;
+  border-radius: 0;
 }
 
 .cs-thumb.active {
   box-shadow: 0 0 0 2px var(--lamp);
 }
 
-.cs-section {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
-  gap: 18px 48px;
-  margin-top: 72px;
-}
-
-.cs-section h2 {
-  font-size: 1.5rem;
-  line-height: 1.2;
-}
-
-.cs-section ul {
-  display: grid;
-  gap: 14px;
-  padding-left: 1.1em;
-}
-
-.cs-section li::marker {
-  color: var(--lamp);
-}
-
-.cs-section p,
-.cs-section ul {
-  max-width: 38em;
-}
-
-.cs-next {
-  display: block;
-  margin-top: 110px;
-  padding: 10px 0;
-  text-align: left;
-  color: var(--ink-soft);
-}
-
 .cs-next strong {
-  display: block;
-  color: var(--ink);
-  font-size: clamp(2rem, 4.6vw, 3.6rem);
-  font-weight: 800;
-  line-height: 1.1;
-  text-decoration: underline;
   text-decoration-thickness: 2px;
-  text-decoration-color: transparent;
-  text-underline-offset: 0.16em;
-  transition: text-decoration-color 0.2s;
-}
-
-.cs-next:hover strong {
-  text-decoration-color: var(--lamp);
-}
-
-@media (max-width: 860px) {
-  .detail-content {
-    padding-top: 20px;
-  }
-
-  .cs-stage {
-    --stage-h: 62vh;
-  }
-
-  .cs-section {
-    grid-template-columns: minmax(0, 1fr);
-    margin-top: 56px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .detail-page,
-  .detail-page.detail--active {
-    transition: none;
-  }
 }

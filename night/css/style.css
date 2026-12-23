@@ -6,7 +6,17 @@
    Case studies are in detail.css.
    ============================================ */
 
+@font-face {
+  font-family: 'Overpass';
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('../../fonts/overpass.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
+  --bar: var(--lamp); /* scrollbar */
   --night: #000;
   --ink: #f6efe4;
   --ink-soft: #b3a998;
@@ -139,12 +149,16 @@ video {
   transition: opacity 0.4s;
 }
 
-.has-name::before {
+.nav.is-past-hero::before {
   opacity: 1;
 }
 
-.nav a {
+.nav a,
+.nav button {
   pointer-events: auto;
+}
+
+.nav a {
   text-decoration-color: transparent;
 }
 
@@ -155,16 +169,6 @@ video {
 .nav nav {
   display: flex;
   gap: clamp(14px, 2.4vw, 34px);
-}
-
-.nav-home {
-  white-space: nowrap;
-  font-weight: 800;
-  visibility: hidden;
-}
-
-.has-name .nav-home {
-  visibility: visible;
 }
 
 /* ---------- Hero ---------- */
