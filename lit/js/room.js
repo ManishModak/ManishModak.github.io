@@ -1,11 +1,13 @@
 /**
  * The room: a black wall with the big words standing out of it, lit only by the screens
- * on the page. Each [data-lamp] (a playing video, or a lane of the MobileSpec race) is
- * averaged down to a few coloured points, and those points light the wall, so the room
- * takes on the colours of whatever is playing.
+ * on the page. Each [data-lamp] (a clip, or a lane of the MobileSpec race) gives off a few
+ * coloured points of light that change with its picture (js/light.js), so the room takes on
+ * the colours of whatever is playing.
  *
- * Each [data-relief] element is drawn into a distance field: how far each pixel is from
- * the edge of its letter. That makes them thick black slabs whose edges catch the light. The shader walks their height towards each lamp for the shadows.
+ * Each [data-relief] element is drawn once and turned into a distance field by a worker
+ * (js/carve.js): how far each pixel is from the edge of its letter. That makes the letters
+ * thick black slabs whose edges catch the light. The shader walks their height towards each
+ * lamp for the shadows.
  *
  * In the hero and at the end the phone (#hand) is in the reader's hand and follows the
  * pointer; in between it docks in the first project. Other screens lean towards the
@@ -18,41 +20,55 @@
 
   const canvas = document.getElementById('room');
   const root = document.documentElement;
-  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
+  const hand = document.getElementById('hand'); // the phone
+  const dock = document.getElementById('dock');
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!gl) {
-    root.classList.add('no-room');
-    // No lighting: the first project's film goes straight into its place.
-    const film = document.querySelector('#hand [data-film]');
-    film.controls = true;
-    document.getElementById('dock').append(film);
-    return;
-  }
 
   const MAX_LAMPS = 4;
   const POINTS = 8; // light points per lamp, in a grid that suits its shape
   const PAD = 48; // px of wall around a relief, so its shadows and edges have room
-  const FIELD_SCALE = 1; // distance field pixels per CSS pixel
   const LAMP_Z = 74; // px the screens float above the wall
 
-  const hand = document.getElementById('hand'); // the phone
-  const dock = document.getElementById('dock');
   const pointer = { x: 0, y: 0, at: -1e9, seen: false };
-  let width = 0, height = 0, scale = 1, quality = 1;
+  let gl = null, width = 0, height = 0, scale = 1, quality = 1;
   let reliefs = [], lamps = [];
-  let rafId = 0, last = 0;
+  let rafId = 0, last = 0, clock = 0; // clock: ms the room has been running
+
+  // No lighting: the words stay text and the first project's film goes straight into its place.
+  function plainPage() {
+    if (root.classList.contains('no-room')) return;
+    root.classList.add('no-room');
+    root.classList.remove('waking');
+    const film = hand.querySelector('[data-film]');
+    film.controls = true;
+    dock.append(film);
+  }
+
+  function resize() {
+    width = root.clientWidth;
+    height = window.innerHeight;
+    canvas.width = Math.round(width * Math.min(window.devicePixelRatio || 1, 2) * quality);
+    canvas.height = Math.round(height * canvas.width / width);
+    scale = canvas.width / width;
+    if (gl) gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+
+  resize(); // before there is a context, which would have to be resized with it
+  // Drawing this in software would crawl, so those machines get the plain page as well.
+  gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true });
+  if (!gl) {
+    plainPage();
+    return;
+  }
 
   /* ---------- Reliefs ---------- */
 
   function drawText(ctx, el, box) {
     const style = getComputedStyle(el);
     ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-    if ('fontStretch' in ctx) ctx.fontStretch = 'normal';
     if ('letterSpacing' in ctx) ctx.letterSpacing = style.letterSpacing;
-    ctx.textBaseline = 'alphabetic';
     const m = ctx.measureText('Hx');
-    const lines = el.querySelectorAll('span');
-    (lines.length ? Array.from(lines) : [el]).forEach((line) => {
+    el.querySelectorAll('span').forEach((line) => {
       const r = line.getBoundingClientRect();
       const middle = r.top - box.top + r.height / 2;
       const baseline = middle + (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2;
@@ -60,11 +76,13 @@
     });
   }
 
-  // Three medals on ribbons.
-  function drawMedals(ctx, box) {
-    const r = Math.min(box.width / 7, box.height * 0.27), cy = box.height - r * 1.05;
-    for (let i = 0; i < 3; i++) {
-      const cx = box.width / 2 + (i - 1) * r * 2.4;
+  // Four medals on ribbons: his silver, then his bronzes. Their metal is in the shader.
+  const MEDALS = 4, MEDAL_PITCH = 2.3; // in radii
+  const medalSize = (box) => Math.min(box.width / (MEDAL_PITCH * (MEDALS - 1) + 2), box.height / 3.7);
+  function drawMedals(ctx, el, box) {
+    const r = medalSize(box), cy = box.height / 2 + r * 0.8;
+    for (let i = 0; i < MEDALS; i++) {
+      const cx = r + i * r * MEDAL_PITCH;
       [-1, 1].forEach((side) => {
         ctx.beginPath();
         ctx.moveTo(cx - side * r * 0.24, cy - r * 1.06);
@@ -86,155 +104,112 @@
     }
   }
 
-  // Squared distance transform of one row or column (Felzenszwalb and Huttenlocher).
-  function transform1d(f, d, v, z, n) {
-    let k = 0;
-    v[0] = 0;
-    z[0] = -1e20;
-    z[1] = 1e20;
-    for (let q = 1; q < n; q++) {
-      let s;
-      do {
-        s = (f[q] + q * q - f[v[k]] - v[k] * v[k]) / (2 * (q - v[k]));
-      } while (s <= z[k] && --k > -1);
-      v[++k] = q;
-      z[k] = s;
-      z[k + 1] = 1e20;
-    }
-    for (let q = 0, i = 0; q < n; q++) {
-      while (z[i + 1] < q) i++;
-      d[q] = (q - v[i]) * (q - v[i]) + f[v[i]];
-    }
+  const isMedals = ({ el }) => el.dataset.relief === 'medals';
+  const fromMiddle = (box) => Math.abs(box.top + box.height / 2 - height / 2);
+  const sheet = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  let carver = null, carving = null;
+
+  // Hands the worker one relief at a time, the nearest first.
+  function carveNext() {
+    if (carving) return;
+    const [next] = reliefs.filter((relief) => relief.stale)
+      .map((relief) => ({ relief, box: relief.el.getBoundingClientRect() }))
+      .sort((a, b) => fromMiddle(a.box) - fromMiddle(b.box));
+    if (!next) return;
+    const { relief, box } = next;
+    const detail = width < 700 ? Math.min(2, window.devicePixelRatio || 1) : 1; // small letters need finer edges
+    const w = Math.ceil((box.width + PAD * 2) * detail), h = Math.ceil((box.height + PAD * 2) * detail);
+    sheet.canvas.width = w; // also clears it
+    sheet.canvas.height = h;
+    sheet.setTransform(detail, 0, 0, detail, PAD * detail, PAD * detail);
+    (isMedals(relief) ? drawMedals : drawText)(sheet, relief.el, box);
+    const { data } = sheet.getImageData(0, 0, w, h);
+    Object.assign(relief, { stale: false, width: box.width, height: box.height });
+    carving = relief;
+    carver.postMessage({ pixels: data, w, h, scale: detail }, [data.buffer]);
   }
 
-  function transform2d(grid, w, h) {
-    const n = Math.max(w, h);
-    const f = new Float64Array(n), d = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1);
-    for (let x = 0; x < w; x++) {
-      for (let y = 0; y < h; y++) f[y] = grid[y * w + x];
-      transform1d(f, d, v, z, h);
-      for (let y = 0; y < h; y++) grid[y * w + x] = d[y];
-    }
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) f[x] = grid[y * w + x];
-      transform1d(f, d, v, z, w);
-      for (let x = 0; x < w; x++) grid[y * w + x] = d[x];
-    }
-  }
-
-  // One light blur, across then down: takes the pixel steps out of the curves.
-  function soften(field, w, h) {
-    const copy = new Float32Array(field.length);
-    [[1, field, copy], [w, copy, field]].forEach(([step, from, to]) => {
-      for (let i = 0; i < from.length; i++) {
-        const a = from[i - step * 2] ?? from[i], b = from[i - step] ?? from[i], c = from[i + step] ?? from[i], d = from[i + step * 2] ?? from[i];
-        to[i] = (a + d) * 0.06 + (b + c) * 0.24 + from[i] * 0.4;
-      }
-    });
-  }
-
-  // Distance in CSS px to the letters' edge: positive inside, negative outside.
-  function buildRelief(relief) {
-    const { el } = relief;
-    const box = el.getBoundingClientRect();
-    const w = Math.max(8, Math.ceil((box.width + PAD * 2) * FIELD_SCALE));
-    const h = Math.max(8, Math.ceil((box.height + PAD * 2) * FIELD_SCALE));
-    const sheet = document.createElement('canvas');
-    sheet.width = w;
-    sheet.height = h;
-    const ctx = sheet.getContext('2d', { willReadFrequently: true });
-    ctx.scale(FIELD_SCALE, FIELD_SCALE);
-    ctx.translate(PAD, PAD);
-    ctx.fillStyle = '#fff';
-    if (el.dataset.relief === 'medals') drawMedals(ctx, box);
-    else drawText(ctx, el, box);
-    const pixels = ctx.getImageData(0, 0, w, h).data;
-    const outer = new Float64Array(w * h), inner = new Float64Array(w * h);
-    for (let i = 0; i < w * h; i++) {
-      const a = pixels[i * 4 + 3] / 255;
-      outer[i] = a === 1 ? 0 : a === 0 ? 1e20 : Math.max(0, 0.5 - a) ** 2;
-      inner[i] = a === 1 ? 1e20 : a === 0 ? 0 : Math.max(0, a - 0.5) ** 2;
-    }
-    transform2d(outer, w, h);
-    transform2d(inner, w, h);
-    const field = new Float32Array(w * h);
-    for (let i = 0; i < field.length; i++) field[i] = (Math.sqrt(inner[i]) - Math.sqrt(outer[i])) / FIELD_SCALE;
-
-    soften(field, w, h);
-
+  function onCarved({ data: { w, h, field } }) {
+    const relief = carving;
+    carving = null;
     relief.texture = relief.texture || gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, relief.texture);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, w, h, 0, gl.RED, gl.FLOAT, field);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 2);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, w, h, 0, gl.RED, gl.HALF_FLOAT, field);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    relief.built = true;
+    awake();
+    if (!uniform) return;
+    relief.el.classList.add('is-carved'); // its text turns transparent
+    if (still) updateRunState();
+    setTimeout(carveNext, 30); // leave room for a frame in between
+  }
+
+  function awake() {
+    if (!uniform && !startShader()) {
+      plainPage();
+      return;
+    }
+    root.classList.remove('waking');
+    updateRunState();
   }
 
   /* ---------- Lamps ---------- */
 
-  const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-  probe.canvas.width = 32;
-  probe.canvas.height = 32;
+  // The light each clip gives off, in linear light, from the bytes in js/light.js.
+  const { rate, clips } = window.LIT_LIGHT;
+  const tracks = {}, LUMA = [0.3, 0.59, 0.11];
+  function trackOf(video) {
+    const name = video.getAttribute('src').replace('../images/', '');
+    if (!tracks[name] && clips[name]) {
+      const bytes = atob(clips[name].data);
+      const light = Float32Array.from(bytes, (byte) => (byte.charCodeAt(0) / 255) ** 2.2);
+      tracks[name] = { cols: clips[name].cols, light, samples: light.length / (POINTS * 3) };
+    }
+    return tracks[name];
+  }
 
   function makeLamp(el) {
     return {
       el,
+      home: el === hand ? dock : el.dataset.lamp === 'lane' ? el : el.parentElement, // stays put while the lamp moves
+      videos: Array.from(el.querySelectorAll('video')).reverse(),
+      cols: 2,
       colors: new Float32Array(POINTS * 3), // what it gives off now
       aims: new Float32Array(POINTS * 3), // what it is easing towards
-      readAt: 0,
-      power: 0,
       lean: { x: 0, y: 0, vx: 0, vy: 0 },
       drag: null
     };
   }
 
-  const wide = (rect) => rect.width > rect.height * 1.15;
-
-  // Average the current frame into the lamp's grid of points.
-  function readLamp(lamp, rect, now) {
-    if (now - lamp.readAt < 45) return;
-    lamp.readAt = now;
-    const cols = wide(rect) ? 4 : 2, rows = POINTS / cols;
+  function readLamp(lamp) {
     const { aims, el } = lamp;
-    if (el.dataset.lamp === 'lane') {
+    if (lamp.home === lamp.el) {
       // A race lane brightens as its answer gets written.
       const glow = 0.16 + 0.84 * Number(el.dataset.progress || 0);
       for (let i = 0; i < POINTS; i++) aims.set([glow, glow * 0.95, glow * 0.86], i * 3);
       return;
     }
-    const video = Array.from(el.querySelectorAll('video')).filter((v) => v.readyState >= 2 && v.style.opacity !== '0').pop();
-    if (!video) return;
-    try {
-      probe.drawImage(video, 0, 0, 32, 32);
-    } catch (error) {
+    const video = lamp.videos.find((v) => !v.classList.contains('is-off'));
+    const track = trackOf(video);
+    if (!track || (video.readyState < 2 && !video.poster)) {
+      aims.fill(0);
       return;
     }
-    const pixels = probe.getImageData(0, 0, 32, 32).data;
-    const cw = 32 / cols, ch = 32 / rows;
-    let total = 0;
-    for (let i = 0; i < POINTS; i++) {
-      const cx = (i % cols) * cw, cy = Math.floor(i / cols) * ch;
-      let r = 0, g = 0, b = 0;
-      for (let y = 0; y < ch; y++) {
-        for (let x = 0; x < cw; x++) {
-          const o = ((cy + y) * 32 + cx + x) * 4;
-          r += (pixels[o] / 255) ** 2.2;
-          g += (pixels[o + 1] / 255) ** 2.2;
-          b += (pixels[o + 2] / 255) ** 2.2;
-        }
-      }
-      const n = cw * ch;
-      aims[i * 3] = r / n;
-      aims[i * 3 + 1] = g / n;
-      aims[i * 3 + 2] = b / n;
-      total += (r * 0.3 + g * 0.59 + b * 0.11) / n;
+    lamp.cols = track.cols;
+    const { light, samples } = track, at = video.currentTime * rate, size = POINTS * 3;
+    const a = (Math.floor(at) % samples) * size, b = ((Math.floor(at) + 1) % samples) * size, k = at % 1;
+    let mean = 0;
+    for (let i = 0; i < size; i++) {
+      aims[i] = light[a + i] + (light[b + i] - light[a + i]) * k;
+      mean += aims[i] * LUMA[i % 3] / POINTS;
     }
     // Eyes adjust: a dim film still lights the room, a white page doesn't blind it.
-    const mean = total / POINTS;
     const gain = Math.pow(0.34 / Math.max(mean, 0.004), 0.72);
-    for (let i = 0; i < aims.length; i++) aims[i] = aims[i] * gain + 0.012;
+    for (let i = 0; i < size; i++) aims[i] = aims[i] * gain + 0.012;
   }
 
   /* ---------- Moving the screens ---------- */
@@ -246,27 +221,33 @@
   const ease3 = (t) => t * t * (3 - 2 * t);
   const clamp01 = (t) => Math.min(1, Math.max(0, t));
 
-  // Where the phone may roam: over the words, never over the text people came to read.
+  // The words the phone may roam over, never the text people came to read.
+  const roamOver = new Map([hero, about, contact].map((el) => [el, el.querySelector('[data-relief]')]));
   function roamArea() {
     const el = contact.getBoundingClientRect().top < height * 0.55 ? contact : about.getBoundingClientRect().top < height * 0.6 ? about : hero;
-    const box = el.querySelector('[data-relief]').getBoundingClientRect();
-    return { el, box };
+    return { place: el, box: roamOver.get(el).getBoundingClientRect() };
   }
 
-  function moveHand(dt, now) {
-    const { el: place, box } = roamArea();
+  // Both of these take where things belong, and return where the lamp is now.
+  function moveHand(slot, dt, now) {
+    const { place, box } = roamArea();
     const w = Math.min(width * 0.2 + 12, height * 0.24) * (place === about ? 0.62 : 1), h = (w * 16) / 9;
     const top = hero.getBoundingClientRect();
-    const slot = dock.getBoundingClientRect();
     // 0 in the hand, 1 docked in the first project.
     const docked = place === hero ? ease3(clamp01(-top.top / (top.height * 0.62))) : 0;
 
-    const t = still ? 1.4 : now / 1000;
     const inside = pointer.seen && now - pointer.at < 3200
       && pointer.y > box.top - 60 && pointer.y < box.bottom + 40 && pointer.x > box.left - 60 && pointer.x < box.right + 60;
-    // With nobody holding it, it drifts across the words by itself.
-    const tx = inside ? pointer.x : box.left + box.width * (0.5 + 0.4 * Math.sin(t * 0.42 + 0.6));
-    const ty = inside ? pointer.y : box.top + box.height * (0.5 + 0.2 * Math.sin(t * 0.63 + 1.1));
+    // With nobody holding it, it drifts by itself: across his name, and otherwise where the
+    // words stay readable (over the top of small ones and of the medals, beside the last line).
+    const t = still ? 1.4 : clock / 1000;
+    const swayX = Math.sin(t * 0.42 + 0.6), swayY = Math.sin(t * 0.63 + 1.1);
+    let x = 0.5 + 0.4 * swayX, y = 0.5 + 0.2 * swayY; // in the words' box
+    if (place === about) y = (0.06 * swayY - 0.16) * h / box.height;
+    else if (width < 700) y = (0.1 * swayY - 0.56) * h / box.height;
+    else if (place === contact) [x, y] = [0.86 + 0.07 * swayX, 0.28 + 0.12 * swayY];
+    const tx = inside ? pointer.x : box.left + box.width * x;
+    const ty = inside ? pointer.y : box.top + box.height * y;
     if (!handAt.placed) Object.assign(handAt, { x: still ? tx : width * 1.15, y: ty, placed: true });
     const pull = still ? 1 : 1 - Math.exp(-dt * (inside ? 9 : 2.2));
     handAt.x += (tx - handAt.x) * pull;
@@ -275,22 +256,25 @@
     const cx = handAt.x + (slot.left + slot.width / 2 - handAt.x) * docked;
     const cy = handAt.y + (slot.top + slot.height / 2 - handAt.y) * docked;
     const hw = w + (slot.width - w) * docked, hh = h + (slot.height - h) * docked;
-    hand.style.width = hw + 'px';
-    hand.style.height = hh + 'px';
-    hand.style.transform = `translate(${cx - hw / 2}px, ${cy - hh / 2}px)`;
-    hand.dataset.reel = docked < 0.45 ? 'on' : 'off';
+    const rect = { left: cx - hw / 2, top: cy - hh / 2, width: hw, height: hh };
+    if (hw !== handAt.width) {
+      handAt.width = hw;
+      hand.style.width = hw + 'px';
+      hand.style.height = hh + 'px';
+    }
+    hand.style.transform = `translate(${rect.left}px, ${rect.top}px)`;
+    const reel = docked < 0.45 ? 'on' : 'off';
+    if (hand.dataset.reel !== reel) hand.dataset.reel = reel; // js/main.js changes the clip
+    return rect;
   }
 
   // Docked screens lean towards the pointer, and follow it exactly while dragged.
-  function moveScreen(lamp, dt) {
-    const { el, lean, drag } = lamp;
-    if (el === hand || el.dataset.lamp === 'lane') return;
+  function moveScreen({ el, lean, drag }, box, dt) {
     let tx = 0, ty = 0;
     if (drag) {
       tx = drag.x;
       ty = drag.y;
     } else if (pointer.seen && !still) {
-      const box = el.parentElement.getBoundingClientRect();
       tx = Math.max(-1, Math.min(1, (pointer.x - box.left - box.width / 2) / width)) * 70;
       ty = Math.max(-1, Math.min(1, (pointer.y - box.top - box.height / 2) / height)) * 50;
     }
@@ -300,6 +284,7 @@
     lean.x += lean.vx * dt;
     lean.y += lean.vy * dt;
     el.style.transform = `translate(${lean.x.toFixed(2)}px, ${lean.y.toFixed(2)}px)`;
+    return { left: box.left + lean.x, top: box.top + lean.y, width: box.width, height: box.height };
   }
 
   /* ---------- Shader ---------- */
@@ -309,10 +294,10 @@
     precision highp sampler2D;
     uniform vec2 uSize; // CSS px
     uniform float uScale; // canvas px per CSS px
-    uniform float uTime;
+    uniform float uTime, uScroll;
     uniform sampler2D uFieldA, uFieldB;
     uniform vec4 uRectA, uRectB; // left, top, width, height on screen, CSS px
-    uniform vec3 uTintA, uTintB;
+    uniform vec3 uMedals; // where silver ends and bronze begins, top, bottom
     uniform int uLamps;
     uniform vec4 uLamp[${MAX_LAMPS}]; // centre x, y, z, reach
     uniform vec3 uPoint[${MAX_LAMPS * POINTS}];
@@ -320,15 +305,19 @@
     uniform float uDepth, uBevel; // how thick the letters are, and how wide their lit edge is
     out vec4 outColor;
 
+    const vec3 SILVER = vec3(2.3, 2.3, 2.35), BRONZE = vec3(1.35, 0.72, 0.36);
+
     float hash(vec2 p) {
       p = fract(p * vec2(123.34, 456.21));
       p += dot(p, p + 45.32);
       return fract(p.x * p.y);
     }
-    float noise(vec2 p) {
+    // Which way smooth noise leans at a point.
+    vec2 lean(vec2 p) {
       vec2 i = floor(p), f = fract(p);
-      f = f * f * (3.0 - 2.0 * f);
-      return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+      float a = hash(i), b = hash(i + vec2(1, 0)), c = hash(i + vec2(0, 1)), d = hash(i + vec2(1, 1));
+      vec2 u = f * f * (3.0 - 2.0 * f);
+      return 6.0 * f * (1.0 - f) * vec2(mix(b - a, d - c, u.y), mix(c - a, d - b, u.x));
     }
     // Height of the letters over the wall.
     float tall(vec2 p) {
@@ -339,21 +328,21 @@
       float edge = 1.0 - clamp(d / uBevel, 0.0, 1.0);
       return d <= 0.0 ? 0.0 : uDepth * sqrt(max(0.0, 1.0 - edge * edge));
     }
-    float plaster(vec2 p) {
-      return noise(p * 0.013) * 2.6 + noise(p * 0.45) * 0.16;
+    bool crosses(vec4 rect, vec2 from, vec2 to) {
+      return all(lessThan(rect.xy, max(from, to))) && all(greaterThan(rect.xy + rect.zw, min(from, to)));
     }
 
     void main() {
       vec2 p = vec2(gl_FragCoord.x, uSize.y * uScale - gl_FragCoord.y) / uScale;
-      vec2 wallP = p - vec2(0.0, uRectA.y); // the wall scrolls with the page
+      vec2 wall = p + vec2(0.0, uScroll); // the plaster scrolls with the page
       float h = tall(p);
       float e = 1.1;
       vec2 slope = vec2(tall(p + vec2(e, 0)) - tall(p - vec2(e, 0)), tall(p + vec2(0, e)) - tall(p - vec2(0, e))) / (2.0 * e);
       float raised = smoothstep(0.0, 0.9, h);
-      vec2 rough = vec2(plaster(wallP + vec2(1.5, 0)) - plaster(wallP - vec2(1.5, 0)), plaster(wallP + vec2(0, 1.5)) - plaster(wallP - vec2(0, 1.5))) / 3.0;
+      vec2 rough = lean(wall * 0.013) * 0.034 + lean(wall * 0.45) * 0.045;
       vec3 n = normalize(vec3(-slope - rough * mix(1.0, 0.16, raised), 1.0));
-      bool inB = p.y > uRectB.y && p.y < uRectB.y + uRectB.w;
-      vec3 tint = mix(vec3(1.0), inB ? uTintB : uTintA, raised);
+      vec3 tint = vec3(1.0);
+      if (p.y > uMedals.y && p.y < uMedals.z) tint = mix(tint, p.x < uMedals.x ? SILVER : BRONZE, raised);
       float grain = hash(gl_FragCoord.xy + fract(uTime) * 61.0);
 
       vec3 lit = vec3(0.0);
@@ -362,13 +351,16 @@
         vec4 lamp = uLamp[l];
         vec2 to = lamp.xy - p;
         float away = length(to);
-        if (away > lamp.w * 5.0) continue;
+        float near = 1.0 - smoothstep(3.0, 5.0, away / lamp.w); // so its light has no edge
+        if (near == 0.0) continue;
         // Shadow: is anything taller than the line from here to the lamp?
         float clear = 1.0;
         float reach = min(away, 300.0);
         vec2 dir = to / max(away, 1.0);
         float climb = (lamp.z - h) / max(away, 1.0);
-        for (int i = 0; i < 18; i++) {
+        vec2 end = p + dir * (reach + 4.0);
+        bool blocked = crosses(uRectA, p, end) || crosses(uRectB, p, end);
+        for (int i = 0; blocked && i < 18; i++) {
           float t = (float(i) + grain) / 18.0;
           t = t * t * reach + 4.0;
           float over = tall(p + dir * t) - (h + climb * t) - 1.2;
@@ -387,7 +379,7 @@
           float glint = pow(max(dot(n, normalize(ray + vec3(0, 0, 1))), 0.0), 30.0);
           shine += uColor[k] * glint * fall;
         }
-        lit += (diffuse * mix(0.05, 0.2, raised) * tint + shine * mix(0.02, 1.6, raised) * mix(vec3(1.0), tint, 0.6)) * mix(0.03, 1.0, clear);
+        lit += (diffuse * mix(0.05, 0.2, raised) * tint + shine * mix(0.02, 1.6, raised) * mix(vec3(1.0), tint, 0.6)) * mix(0.03, 1.0, clear) * near;
       }
       // A trace of light from nowhere, so a word is never wholly lost.
       lit += tint * raised * 0.0032 * (0.5 + 0.9 * max(dot(n, normalize(vec3(-0.5, -0.7, 0.5))), 0.0));
@@ -398,13 +390,12 @@
       outColor = vec4(c, 1.0);
     }`;
 
-  function compile(type, source) {
+  const compile = (type, source) => {
     const shader = gl.createShader(type);
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
     return shader;
-  }
+  };
 
   const program = gl.createProgram();
   gl.attachShader(program, compile(gl.VERTEX_SHADER, `#version 300 es
@@ -413,65 +404,78 @@
       gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
     }`));
   gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAGMENT));
-  gl.linkProgram(program);
-  gl.useProgram(program);
-  const uniform = {};
-  ['uSize', 'uScale', 'uTime', 'uFieldA', 'uFieldB', 'uRectA', 'uRectB', 'uTintA', 'uTintB', 'uLamps', 'uLamp', 'uPoint', 'uColor', 'uDepth', 'uBevel']
-    .forEach((name) => { uniform[name] = gl.getUniformLocation(program, name); });
-  gl.uniform1i(uniform.uFieldA, 0);
-  gl.uniform1i(uniform.uFieldB, 1);
+  gl.linkProgram(program); // the browser compiles while the first word is carved
+
+  let uniform = null;
+  function startShader() {
+    // A lost context fails here too, but js/shared.js starts the page again for that.
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) {
+      console.warn(gl.getProgramInfoLog(program));
+      return false;
+    }
+    gl.useProgram(program);
+    uniform = {};
+    ['uSize', 'uScale', 'uTime', 'uScroll', 'uFieldA', 'uFieldB', 'uRectA', 'uRectB', 'uMedals', 'uLamps', 'uLamp', 'uPoint', 'uColor', 'uDepth', 'uBevel']
+      .forEach((name) => { uniform[name] = gl.getUniformLocation(program, name); });
+    gl.uniform1i(uniform.uFieldA, 0);
+    gl.uniform1i(uniform.uFieldB, 1);
+    return true;
+  }
 
   const lampData = new Float32Array(MAX_LAMPS * 4);
   const pointData = new Float32Array(MAX_LAMPS * POINTS * 3);
   const colorData = new Float32Array(MAX_LAMPS * POINTS * 3);
   const NOWHERE = [0, -99999, 1, 1];
 
-  function draw(now, dt) {
+  function draw(dt, now) {
+    const homes = lamps.map((lamp) => lamp.home.getBoundingClientRect()); // all reads before any writes
     // The two reliefs nearest the middle of the screen; more never fit.
     const seen = reliefs
+      .filter((relief) => relief.texture)
       .map((relief) => ({ relief, box: relief.el.getBoundingClientRect() }))
       .filter(({ box }) => box.bottom > -PAD * 6 && box.top < height + PAD * 6)
-      .sort((a, b) => Math.abs(a.box.top + a.box.height / 2 - height / 2) - Math.abs(b.box.top + b.box.height / 2 - height / 2))
+      .sort((a, b) => fromMiddle(a.box) - fromMiddle(b.box))
       .slice(0, 2);
+    let medals = NOWHERE;
     ['A', 'B'].forEach((slot, i) => {
-      const item = seen[i];
-      gl.activeTexture(gl.TEXTURE0 + i); // first: building a relief binds its texture here
-      if (item && !item.relief.built) buildRelief(item.relief);
-      gl.bindTexture(gl.TEXTURE_2D, item ? item.relief.texture : reliefs[0].texture);
-      const box = item && item.box;
+      const { relief, box } = seen[i] || {};
+      gl.activeTexture(gl.TEXTURE0 + i);
+      gl.bindTexture(gl.TEXTURE_2D, relief ? relief.texture : null);
       gl.uniform4fv(uniform['uRect' + slot], box ? [box.left - PAD, box.top - PAD, box.width + PAD * 2, box.height + PAD * 2] : NOWHERE);
-      gl.uniform3fv(uniform['uTint' + slot], item ? item.relief.tint : [1, 1, 1]);
+      if (relief && isMedals(relief)) medals = [box.left + medalSize(box) * (1 + MEDAL_PITCH / 2), box.top, box.bottom];
     });
+    gl.uniform3f(uniform.uMedals, medals[0], medals[1], medals[2]);
 
     const ease = still ? 1 : 1 - Math.exp(-dt * 7);
     const near = [];
-    for (const lamp of lamps) {
-      moveScreen(lamp, dt);
-      const rect = lamp.el.getBoundingClientRect();
-      const cy = rect.top + rect.height / 2;
-      if (!rect.width || cy < -height * 0.6 || cy > height * 1.6) continue;
-      readLamp(lamp, rect, now);
-      for (let i = 0; i < lamp.colors.length; i++) lamp.colors[i] += (lamp.aims[i] - lamp.colors[i]) * ease;
-      near.push({ lamp, rect, distance: Math.abs(cy - height / 2) });
-    }
+    lamps.forEach((lamp, i) => {
+      const home = homes[i];
+      const rect = lamp.el === hand ? moveHand(home, dt, now) : fromMiddle(home) > height * 1.3 ? home
+        : lamp.home === lamp.el ? home : moveScreen(lamp, home, dt);
+      const distance = fromMiddle(rect);
+      if (distance > height * 1.1) return;
+      readLamp(lamp);
+      for (let k = 0; k < lamp.colors.length; k++) lamp.colors[k] += (lamp.aims[k] - lamp.colors[k]) * ease;
+      near.push({ lamp, rect, distance });
+    });
     near.sort((a, b) => a.distance - b.distance).length = Math.min(near.length, MAX_LAMPS);
     near.forEach(({ lamp, rect }, l) => {
-      const cols = wide(rect) ? 4 : 2, rows = POINTS / cols;
+      const { cols } = lamp, rows = POINTS / cols;
       const reach = 130 * Math.min(1, width / 1000) + Math.sqrt(rect.width * rect.height) * 0.62;
       lampData.set([rect.left + rect.width / 2, rect.top + rect.height / 2, LAMP_Z, reach], l * 4);
       for (let i = 0; i < POINTS; i++) {
-        const o = (l * POINTS + i) * 3;
-        pointData[o] = rect.left + rect.width * (((i % cols) + 0.5) / cols);
-        pointData[o + 1] = rect.top + rect.height * ((Math.floor(i / cols) + 0.5) / rows);
-        pointData[o + 2] = LAMP_Z;
-        colorData[o] = lamp.colors[i * 3];
-        colorData[o + 1] = lamp.colors[i * 3 + 1];
-        colorData[o + 2] = lamp.colors[i * 3 + 2];
+        pointData.set([
+          rect.left + rect.width * (((i % cols) + 0.5) / cols),
+          rect.top + rect.height * ((Math.floor(i / cols) + 0.5) / rows),
+          LAMP_Z
+        ], (l * POINTS + i) * 3);
       }
+      colorData.set(lamp.colors, l * POINTS * 3);
     });
     gl.uniform2f(uniform.uSize, width, height);
     gl.uniform1f(uniform.uScale, scale);
-    gl.uniform1f(uniform.uTime, still ? 0 : now / 1000);
+    gl.uniform1f(uniform.uTime, clock / 1000);
+    gl.uniform1f(uniform.uScroll, window.scrollY);
     gl.uniform1i(uniform.uLamps, near.length);
     gl.uniform1f(uniform.uDepth, Math.max(10, Math.min(38, width * 0.026)));
     gl.uniform1f(uniform.uBevel, Math.max(2.2, Math.min(5.5, width * 0.0036)));
@@ -483,49 +487,40 @@
 
   /* ---------- Running ---------- */
 
-  function resize() {
-    width = root.clientWidth;
-    height = window.innerHeight;
-    scale = Math.min(window.devicePixelRatio || 1, 2) * quality;
-    canvas.width = Math.round(width * scale);
-    canvas.height = Math.round(height * scale);
-    scale = canvas.width / width;
-    gl.viewport(0, 0, canvas.width, canvas.height);
-  }
-
-  // Drops the resolution a step when frames run long, so slower machines stay smooth.
-  let slow = 0, frames = 0;
-  function watchPace(dt) {
-    if (++frames < 60) return;
-    slow = slow * 0.95 + (dt > 0.021 ? 1 : 0) * 0.05;
-    if (slow > 0.5 && quality > 0.5) {
-      quality *= 0.8;
-      slow = 0;
-      frames = 0;
-      resize();
-    }
+  // Lowers the resolution a step when frames run long, so slower machines stay smooth. If that
+  // makes no difference, the browser is what holds the rate down (to save power), so the
+  // full picture comes back.
+  let frames = 0, spent = 0, slowest = 0, watching = true;
+  function watchPace(gap) {
+    if (!watching || gap > 0.25) return;
+    spent += gap;
+    if (++frames < 45) return;
+    const mean = spent / frames;
+    frames = spent = 0;
+    if (mean < 0.021) return;
+    slowest = Math.max(slowest, mean);
+    if (quality < 0.7 && mean > slowest * 0.92) {
+      quality = 1;
+      watching = false;
+    } else if (quality > 0.5) quality *= 0.8;
+    else watching = false;
+    resize();
   }
 
   function frame(now) {
     rafId = requestAnimationFrame(frame);
-    const gap = (now - last) / 1000;
+    const gap = Math.max(0, (now - last) / 1000);
     last = now;
     watchPace(gap);
     const dt = Math.min(0.033, gap);
-    moveHand(dt, now);
-    draw(now, dt);
-  }
-
-  function drawStill() {
-    moveHand(0.03, performance.now());
-    lamps.forEach((lamp) => { lamp.readAt = 0; });
-    draw(1000, 0.03);
+    clock += dt * 1000;
+    draw(dt, now);
   }
 
   function updateRunState() {
-    const run = !document.hidden && !document.body.classList.contains('detail-open');
+    const run = uniform && !document.hidden && !document.body.classList.contains('detail-open');
     if (still) {
-      if (run) drawStill();
+      if (run) draw(0, 0);
     } else if (run && !rafId) {
       last = performance.now();
       rafId = requestAnimationFrame(frame);
@@ -538,51 +533,35 @@
   function watchDrags() {
     lamps.forEach((lamp) => {
       const { el } = lamp;
-      if (el === hand || el.dataset.lamp === 'lane') return;
-      let moved = false;
+      if (el === hand || lamp.home === lamp.el) return;
       el.addEventListener('pointerdown', (event) => {
         if (event.pointerType !== 'mouse' || event.button) return;
         event.preventDefault();
         el.setPointerCapture(event.pointerId);
-        moved = false;
         lamp.drag = { x: lamp.lean.x, y: lamp.lean.y, fromX: event.clientX - lamp.lean.x, fromY: event.clientY - lamp.lean.y };
       });
       el.addEventListener('pointermove', (event) => {
         if (!lamp.drag) return;
         lamp.drag.x = event.clientX - lamp.drag.fromX;
         lamp.drag.y = event.clientY - lamp.drag.fromY;
-        if (Math.hypot(event.movementX, event.movementY) > 1) moved = true;
       });
       const drop = () => { lamp.drag = null; };
       el.addEventListener('pointerup', drop);
       el.addEventListener('pointercancel', drop);
-      // A drag is not a click on the case study.
-      el.addEventListener('click', (event) => {
-        if (!moved) return;
-        event.preventDefault();
-        event.stopPropagation();
-      }, true);
     });
   }
 
-  async function start() {
-    const names = new Set(Array.from(document.querySelectorAll('[data-relief]'), (el) => {
-      const style = getComputedStyle(el);
-      return `${style.fontWeight} 100px ${style.fontFamily}`;
-    }));
-    await Promise.race([
-      Promise.all(Array.from(names, (name) => document.fonts.load(name).catch(() => {}))),
-      new Promise((resolve) => setTimeout(resolve, 2500))
-    ]);
-    root.classList.add('has-room');
+  function onResize() {
     resize();
-    reliefs = Array.from(document.querySelectorAll('[data-relief]'), (el) => ({
-      el, tint: (el.dataset.tint || '1 1 1').split(' ').map(Number), texture: null, built: false
-    }));
-    lamps = Array.from(document.querySelectorAll('[data-lamp]'), makeLamp);
-    buildRelief(reliefs[0]);
-    watchDrags();
+    reliefs.forEach((relief) => {
+      const box = relief.el.getBoundingClientRect();
+      if (Math.abs(box.width - relief.width) + Math.abs(box.height - relief.height) > 0.5) relief.stale = true;
+    });
+    if (carver) carveNext();
+    if (still) updateRunState();
+  }
 
+  function listen() {
     window.addEventListener('pointermove', (event) => {
       if (event.pointerType !== 'mouse' && window.scrollY > height) return;
       Object.assign(pointer, { x: event.clientX, y: event.clientY, at: performance.now(), seen: true });
@@ -591,21 +570,31 @@
     let timer = 0;
     window.addEventListener('resize', () => {
       clearTimeout(timer);
-      timer = setTimeout(() => {
-        const reshaped = root.clientWidth !== width;
-        resize();
-        if (reshaped || !/Mobi/.test(navigator.userAgent)) reliefs.forEach((relief) => { relief.built = false; });
-        if (still) drawStill();
-      }, 120);
+      timer = setTimeout(onResize, 120);
     }, { passive: true });
     if (still) {
-      window.addEventListener('scroll', () => requestAnimationFrame(drawStill), { passive: true });
-      document.querySelectorAll('video').forEach((video) => video.addEventListener('loadeddata', drawStill));
+      window.addEventListener('scroll', () => requestAnimationFrame(updateRunState), { passive: true });
+      document.querySelectorAll('main video, #hand video').forEach((video) => video.addEventListener('loadeddata', updateRunState));
     }
     document.addEventListener('visibilitychange', updateRunState);
     new MutationObserver(updateRunState).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    updateRunState();
   }
 
-  start();
+  // Carves the words once their own typeface is here. Until then, or without it, they are
+  // plain text: never slabs in some other face.
+  async function carveWords() {
+    setTimeout(awake, 1500);
+    const faces = await document.fonts.load('900 100px Onest').catch(() => []);
+    if (!faces.length) reliefs = reliefs.filter(isMedals);
+    carver = new Worker('js/carve.js');
+    carver.onmessage = onCarved;
+    carver.onerror = awake;
+    carveNext();
+  }
+
+  reliefs = Array.from(document.querySelectorAll('[data-relief]'), (el) => ({ el, texture: null, stale: true, width: 0, height: 0 }));
+  lamps = Array.from(document.querySelectorAll('[data-lamp]'), makeLamp);
+  watchDrags();
+  listen();
+  carveWords();
 })();

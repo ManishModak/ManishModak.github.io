@@ -8,26 +8,13 @@
 (function () {
   'use strict';
 
-  const { $, $$, reducedMotion, race, copyButtons, caseStudies } = window.Portfolio;
+  const { $, $$, playInView, race, copyButtons, caseStudies } = window.Portfolio;
   const covered = (stage) => !stage.classList.contains('is-open') && !document.documentElement.classList.contains('no-shoal');
 
   function initFootage() {
     const videos = $$('[data-inview-play]');
-    if (reducedMotion) {
-      videos.forEach((video) => { video.controls = true; });
-      return;
-    }
-    const observer = new IntersectionObserver((entries) => entries.forEach(({ target, isIntersecting }) => {
-      target.onScreen = isIntersecting;
-      if (!isIntersecting) target.pause();
-      else if (!covered(target.closest('.stage'))) target.play().catch(() => {});
-    }), { threshold: 0.25 });
-    videos.forEach((video) => {
-      observer.observe(video);
-      video.closest('.stage').addEventListener('shoalopen', () => {
-        if (video.onScreen) video.play().catch(() => {});
-      });
-    });
+    const update = playInView(videos, { threshold: 0.25, allowed: (video) => !covered(video.closest('.stage')) });
+    videos.forEach((video) => video.closest('.stage').addEventListener('shoalopen', update));
   }
 
   // Starts once: when it is on screen and the shoal has parted (or there is no shoal).

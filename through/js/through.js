@@ -29,6 +29,9 @@
   root.classList.add(still ? 'still' : 'through');
 
   let W = 1, H = 1, screenH = 1, dpr = 1, wide = true;
+  // A phone's browser bar hides as you scroll: H is the height with it, screenH without. A
+  // doorway has to clear the whole screen, so frames are fitted to it at this height.
+  let clearH = 1;
   let pointerX = 0, pointerY = 0; // -1 to 1, eased
   let turn = 0;                   // scroll-driven rotation of the stamp
 
@@ -83,7 +86,7 @@
   /* ---------- Doorway shapes ---------- */
 
   function ellipseDoor(cx, cy, rx, ry, angle, next, s) {
-    const k = 0.95 / Math.hypot(W / 2 / rx, H / 2 / ry);
+    const k = 0.95 / Math.hypot(W / 2 / rx, clearH / 2 / ry);
     return {
       inner: place(cx, cy, k, angle, Math.min(rx, ry) * 0.07, Math.min(rx, ry) * 1.1, next, s),
       path(ctx) { ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU); },
@@ -93,7 +96,7 @@
 
   function rectDoor(x, y, w, h, r, next, s) {
     return {
-      inner: place(x + w / 2, y + h / 2, 0.94 * Math.min(w / W, h / H), 0, Math.min(w, h) * 0.04, h * 0.9, next, s),
+      inner: place(x + w / 2, y + h / 2, 0.94 * Math.min(w / W, h / clearH), 0, Math.min(w, h) * 0.04, h * 0.9, next, s),
       path(ctx) { ctx.roundRect(x, y, w, h, r); },
       has(px, py) {
         const dx = Math.max(x + r - px, px - (x + w - r), 0), dy = Math.max(y + r - py, py - (y + h - r), 0);
@@ -115,13 +118,18 @@
 
   /* ---------- Drawing helpers ---------- */
 
+  // An image that is fetched when its world is near.
+  function picture(url) {
+    const image = new Image();
+    image.onload = () => { wake(); if (still) drawStills(); };
+    image.fetch = () => { if (!image.src) image.src = url; };
+    return image;
+  }
+
   const media = sections.map((section) => {
     const video = section.querySelector('.footage');
     if (!video) return null;
-    const poster = new Image();
-    poster.onload = () => { wake(); if (still) drawStills(); };
-    poster.src = video.poster;
-    const item = { video, poster, time: 0, playing: false };
+    const item = { video, poster: picture(video.poster), time: 0, playing: false };
     const seen = (now, frame) => { item.time = frame.mediaTime; wake(); video.requestVideoFrameCallback(seen); };
     if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(seen);
     else ['timeupdate', 'seeked'].forEach((type) => video.addEventListener(type, () => { item.time = video.currentTime; wake(); }));
@@ -129,11 +137,21 @@
     return item;
   });
 
-  // Footage, or its poster until the first frame has arrived. Never blank.
-  function drawFootage(ctx, item, x, y, w, h) {
+  // Footage has only so many pixels. Close to a doorway it falls into shadow, which leaves the
+  // light to what is behind the doorway and keeps the enlarged picture from looking soft.
+  const shadowAt = (zoom) => 0.86 * smooth((zoom - 1.15) / 2.4);
+
+  // Footage, or its poster until the first frame has arrived.
+  function drawFootage(ctx, item, x, y, w, h, zoom) {
     const ready = !still && item.video.readyState >= 2;
-    const source = ready ? item.video : item.poster;
-    if (ready || (item.poster.complete && item.poster.naturalWidth)) ctx.drawImage(source, x, y, w, h);
+    drawPicture(ctx, ready ? item.video : item.poster, x, y, w, h, zoom);
+  }
+
+  function drawPicture(ctx, source, x, y, w, h, zoom) {
+    if (source.naturalWidth === 0) return; // an image still on its way
+    ctx.drawImage(source, x, y, w, h);
+    ctx.fillStyle = `rgba(0, 0, 0, ${shadowAt(zoom)})`;
+    if (zoom > 1.15) ctx.fillRect(x, y, w, h);
   }
 
   function drawType(ctx, line, x, y, size, hole) {
@@ -203,7 +221,7 @@
   const gutter = () => clamp(W * 0.055, 22, 130);
   const LETTER_HOLE = [0.172, 0.165];
   const ZERO_HOLE = [0.178, 0.268];
-  const BRONZE = ['#f0b27f', '#b06a35', '#6d3a17', '#d99257'];
+  const SILVER = ['#ffffff', '#b4b8bf', '#6b7078', '#e4e7ec'], BRONZE = ['#f0b27f', '#b06a35', '#6d3a17', '#d99257'];
 
   // The doorway in his name: the o of Modak.
   const nameWorld = {
@@ -227,7 +245,7 @@
       this.x = (wide ? W * 0.665 : W / 2) - 152 * this.k;
       this.y = z.mid - z.h / 2;
     },
-    art(ctx) {
+    art(ctx, s, arriving, zoom) {
       const { x, y, k } = this;
       ctx.save();
       ctx.beginPath();
@@ -235,7 +253,7 @@
       ctx.fillStyle = '#2a1630';
       ctx.fill();
       ctx.clip();
-      drawFootage(ctx, media[1], x, y, 304 * k, 642 * k);
+      drawFootage(ctx, media[1], x, y, 304 * k, 642 * k, zoom);
       ctx.restore();
       ctx.lineWidth = 2.5 * k;
       ctx.strokeStyle = '#4b4550';
@@ -301,7 +319,7 @@
         });
       }
     },
-    art(ctx) {
+    art(ctx, s, arriving, zoom) {
       const unit = this.qr / 49;
       ctx.save();
       ctx.translate(this.cx, this.cy);
@@ -323,7 +341,7 @@
       ctx.fill();
       ctx.save();
       ctx.clip();
-      drawFootage(ctx, media[3], this.px, this.py, w, this.ph);
+      drawFootage(ctx, media[3], this.px, this.py, w, this.ph, zoom);
       ctx.restore();
       ctx.lineWidth = w * 0.022;
       ctx.strokeStyle = '#000';
@@ -337,14 +355,13 @@
     door(s) {
       const half = this.qr / 49 * 6, c = Math.cos(this.tilt), d = Math.sin(this.tilt);
       const points = [[-half, -half], [half, -half], [half, half], [-half, half]].map(([x, y]) => [this.cx + x * c - y * d, this.cy + x * d + y * c]);
-      return quadDoor(points, place(this.cx, this.cy, 0.96 * 2 * half / Math.max(W, H), this.tilt, half * 0.06, half * 1.1, aircraftWorld, s));
+      return quadDoor(points, place(this.cx, this.cy, 0.96 * 2 * half / Math.max(W, clearH), this.tilt, half * 0.06, half * 1.1, aircraftWorld, s));
     }
   };
 
   // The panel that tore on Southwest 812. The scroll unrolls the aircraft and opens it.
   const FLAT = SHAPES.panel[SHAPES.panel.length - 1][0], TURNED = 21, OPENING = SHAPES.panel[0][0] + 5;
-  const flat = new Image();
-  flat.src = '../images/blackbox/unrolled-dark.webp';
+  const flat = picture('../images/blackbox/unrolled-dark.webp');
   const aircraftWorld = {
     layout(section) {
       if (wide) {
@@ -358,10 +375,10 @@
         this.y = z.mid - this.w * 0.189;
       }
     },
-    art(ctx) {
+    art(ctx, s, arriving, zoom) {
       const { x, y, w } = this, h = w * 484 / 1280;
-      if (this.frame() === FLAT && flat.complete) ctx.drawImage(flat, x, y, w, h);
-      else drawFootage(ctx, media[4], x, y, w, h);
+      if (this.frame() === FLAT && flat.naturalWidth) drawPicture(ctx, flat, x, y, w, h, zoom);
+      else drawFootage(ctx, media[4], x, y, w, h, zoom);
       // Unrolled, the skin runs past the footage's edge. Let it fall away into the dark.
       ctx.globalAlpha = smooth((this.frame() - 34) / 14);
       [[y - 1, y + h * 0.16], [y + h + 1, y + h * 0.84]].forEach(([from, to]) => {
@@ -396,7 +413,7 @@
       return quadDoor(points, place(cx, cy, k, W > H ? along : along + Math.PI / 2, across * 0.04), smooth((frame - OPENING) / 10));
     },
     // The footage's own label crosses the doorway, so it goes back on top.
-    over(ctx, s) {
+    over(ctx, s, zoom) {
       const { label, u, points, frame } = this.panel(), alpha = 1 - smooth((s - 0.45) * 5);
       // The panel's outline is redrawn as a line, so the edge you pass through stays sharp.
       ctx.beginPath();
@@ -408,8 +425,8 @@
       ctx.stroke();
       ctx.globalAlpha = 1;
       const source = this.frame() === FLAT ? flat : media[4].video;
-      if (alpha <= 0 || (source !== flat && source.readyState < 2)) return;
-      ctx.globalAlpha = alpha;
+      if (alpha <= 0 || (source === flat ? !flat.naturalWidth : source.readyState < 2)) return;
+      ctx.globalAlpha = alpha * (1 - shadowAt(zoom));
       ctx.drawImage(source, 558, label, 200, 19, this.x + 558 * u, this.y + label * u, 200 * u, 19 * u);
       ctx.globalAlpha = 1;
     }
@@ -428,7 +445,7 @@
       this.cy = z.y + this.h * (wide ? 0.66 : 0.64);
       this.runes = this.runes || SHAPES.runes.map((d) => d && new Path2D(d));
     },
-    art(ctx) {
+    art(ctx, s, arriving, zoom) {
       const { x, y, w, h, cx, cy, r } = this;
       ctx.save();
       ctx.beginPath();
@@ -436,7 +453,7 @@
       ctx.fillStyle = '#0a1210';
       ctx.fill();
       ctx.clip();
-      drawFootage(ctx, media[5], x, y, w, h);
+      drawFootage(ctx, media[5], x, y, w, h, zoom);
       ctx.restore();
       ctx.lineWidth = w * 0.004;
       ctx.strokeStyle = '#2b4038';
@@ -523,40 +540,52 @@
     }
   };
 
-  // One of three bronze medals.
+  // One silver medal and three bronze: in a row, or two by two in a tall window. The doorway
+  // is in the first bronze, so the silver keeps its face.
   const medalWorld = {
     layout(section) {
+      const pitch = 2.14, across = wide ? 4 : 2;
+      let left, middle;
       if (wide) {
-        const roles = box(section, '.roles');
-        const top = 74, room = roles.y - top - H * 0.05;
-        this.r = Math.max(8, Math.min(room / 2.1, roles.w / 6.3));
-        this.cy = top + room / 2 + 4;
-        this.cx = roles.x + roles.w / 2;
-        this.gap = Math.min(this.r * 2.14, roles.w / 2 - this.r);
+        const roles = box(section, '.roles'), top = 74, room = roles.y - top - H * 0.05;
+        this.r = Math.max(8, Math.min(room / 2.1, roles.w / (3 * pitch + 2)));
+        left = roles.x + roles.w / 2;
+        middle = top + room / 2 + 4;
       } else {
         const z = tallZone(section);
-        this.r = Math.min(z.h / 2.1, W / 5);
-        this.cy = z.mid;
-        this.cx = W / 2;
-        this.gap = Math.min(this.r * 2.14, W / 2 - this.r * 0.6);
+        this.r = Math.min(z.h * 0.94, W * 0.86) / (pitch + 2);
+        left = W / 2;
+        middle = z.mid;
       }
+      this.spots = [0, 1, 2, 3].map((n) => ({
+        cx: left + (n % across - (across - 1) / 2) * pitch * this.r,
+        cy: middle + (Math.floor(n / across) - (4 / across - 1) / 2) * pitch * this.r
+      }));
     },
     art(ctx) {
-      [-1, 1, 0].forEach((n) => {
-        const cx = this.cx + n * this.gap, { cy, r } = this;
+      const { r } = this;
+      this.spots.forEach(({ cx, cy }, n) => {
+        const tones = n ? BRONZE : SILVER;
         const metal = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
-        BRONZE.forEach((colour, i) => metal.addColorStop(i / 3, colour));
+        tones.forEach((colour, i) => metal.addColorStop(i / 3, colour));
         const face = ctx.createLinearGradient(cx - r, cy + r, cx + r, cy - r);
-        [1, 2, 1, 0].forEach((c, i) => face.addColorStop(i / 3, BRONZE[c]));
+        [1, 2, 1, 0].forEach((c, i) => face.addColorStop(i / 3, tones[c]));
         [[1, metal], [0.86, face], [0.835, metal]].forEach(([k, fill]) => {
           ctx.beginPath();
           ctx.arc(cx, cy, r * k, 0, TAU);
           ctx.fillStyle = fill;
           ctx.fill();
         });
+        ctx.beginPath();
+        for (let k = 0; k < 10; k++) {
+          const a = -Math.PI / 2 + k * Math.PI / 5, reach = r * (k % 2 ? 0.2 : 0.48);
+          ctx.lineTo(cx + Math.cos(a) * reach, cy + Math.sin(a) * reach);
+        }
+        ctx.fillStyle = face;
+        ctx.fill();
       });
     },
-    door() { return ellipseDoor(this.cx, this.cy, this.r * 0.8, this.r * 0.8); }
+    door() { const { cx, cy } = this.spots[1]; return ellipseDoor(cx, cy, this.r * 0.8, this.r * 0.8); }
   };
 
   // His email, set like the name. The first o leads back to the start.
@@ -625,7 +654,7 @@
   canvas.className = 'space-canvas';
   canvas.setAttribute('aria-hidden', 'true');
   const ctx = canvas.getContext('2d', { alpha: false });
-  const zoomLabel = document.querySelector('.nav-zoom');
+  const nav = document.querySelector('.nav'), zoomLabel = nav.querySelector('.nav-zoom');
   const navLinks = Array.from(document.querySelectorAll('#nav-list a'));
 
   let x = 0, clock = 0, awake = true, place0 = { i: 0, s: 0, into: 0 };
@@ -648,7 +677,7 @@
     const hidden = alpha === 1 && covers(door, view);
     if (!hidden) {
       setView(c, view);
-      world.art(c, s, arriving);
+      world.art(c, s, arriving, scaleOf(view));
     }
     // Held close, a world is only its subject; its text arrives as it settles into place.
     const text = hidden ? 0 : arriving < 1 && world.subject && world.subject() ? smooth((arriving - 0.64) / 0.24) : 1;
@@ -674,11 +703,20 @@
     c.globalAlpha = 1;
     if (world.over && !hidden) {
       setView(c, view);
-      world.over(c, s);
+      world.over(c, s, scaleOf(view));
     }
   }
 
   function setView(c, m) { c.setTransform(dpr * m.ar, dpr * m.ai, -dpr * m.ai, dpr * m.ar, dpr * m.bx, dpr * m.by); }
+
+  // Runs `write` only if `value` differs from last time: untouched elements cost no style work.
+  const written = new Map([nav, ...sections].map((el) => [el, {}]));
+  function changed(el, what, value, write) {
+    const before = written.get(el);
+    if (before[what] === value) return;
+    before[what] = value;
+    write();
+  }
 
   function render() {
     place0 = locate(x);
@@ -702,10 +740,11 @@
     sections.forEach((section, n) => {
       const shown = views[n], scale = shown ? scaleOf(shown.view) : 0;
       const alpha = shown && scale > 0.012 && scale < 9 ? shown.alpha : 0;
-      section.style.opacity = alpha;
       // A hidden section waits at full size, so keyboard focus can still reach its links.
       const m = alpha ? shown.view : IDENTITY;
-      section.style.transform = `matrix(${m.ar},${m.ai},${-m.ai},${m.ar},${m.bx},${m.by})`;
+      changed(section, 'opacity', alpha, () => { section.style.opacity = alpha; });
+      const place = `matrix(${m.ar},${m.ai},${-m.ai},${m.ar},${m.bx},${m.by})`;
+      changed(section, 'transform', place, () => { section.style.transform = place; });
       section.classList.toggle('is-here', alpha > 0 && scale > 0.6 && scale < 2.5);
     });
     doorway = s > 0.6 && i + 1 < COUNT ? { n: i + 1, view: compose(view, worlds[i].door(s, 1).inner) } : { n: i, view };
@@ -713,30 +752,38 @@
     if (worlds[2].onSeen && views[2] && scaleOf(views[2].view) > 0.45) worlds[2].onSeen();
 
     const here = i === COUNT - 1 ? i : Math.round(i + s);
-    navLinks.forEach((link, n) => {
+    changed(nav, 'here', here, () => navLinks.forEach((link, n) => {
       if (n + 1 === here) link.setAttribute('aria-current', 'true');
       else link.removeAttribute('aria-current');
-    });
+    }));
     let log = s * legs[i].zoom;
     for (let n = 0; n < i; n++) log += legs[n].zoom;
     const zoom = Math.exp(log), unit = Math.pow(10, Math.max(0, Math.floor(Math.log10(zoom)) - 2));
-    zoomLabel.textContent = (zoom < 10 ? zoom.toFixed(1) : (Math.round(zoom / unit) * unit).toLocaleString('en')) + '\u00d7';
+    const label = (zoom < 10 ? zoom.toFixed(1) : (Math.round(zoom / unit) * unit).toLocaleString('en')) + '\u00d7';
+    changed(nav, 'label', label, () => { zoomLabel.textContent = label; });
+    const shade = i ? 1 : smooth(s * 5).toFixed(2); // at rest the first world keeps clear of the nav
+    changed(nav, 'shade', shade, () => nav.style.setProperty('--shade', shade));
   }
 
   /* ---------- Footage ---------- */
 
-  // Only what can be seen plays. The next two worlds in are fetched ahead of time.
+  // Only what can be seen plays. The next world in is fetched ahead of time, and pictures two ahead.
   function driveFootage() {
     media.forEach((item, n) => {
       if (!item) return;
       const ahead = n - place0.i;
-      if (ahead >= -1 && ahead <= 2 && item.video.preload !== 'auto') item.video.preload = 'auto';
+      if (ahead >= -1 && ahead <= 2) {
+        item.poster.fetch();
+        if (n === 4) flat.fetch();
+        if (ahead < 2 && item.video.preload !== 'auto') item.video.preload = 'auto';
+      }
       if (n === 4) {
         const want = (unrollFrame(place0) + 0.5) / 30;
         if (views[4] && item.video.readyState >= 1 && !item.video.seeking && Math.abs(item.video.currentTime - want) > 0.02) item.video.currentTime = want;
         return;
       }
-      const shown = views[n], play = Boolean(shown && scaleOf(shown.view) * W > 24 && scaleOf(shown.view) < 12);
+      const shown = views[n], size = shown ? scaleOf(shown.view) : 0;
+      const play = size * W > (ahead < 2 ? 40 : 200) && size < 12;
       if (play === item.playing) return;
       item.playing = play;
       if (play) item.video.play().catch(() => { item.playing = false; });
@@ -851,6 +898,7 @@
     W = root.clientWidth;
     H = still ? Math.max(560, window.innerHeight) : space.clientHeight;
     screenH = still ? H : canvas.clientHeight || H;
+    clearH = 2 * screenH - H;
     dpr = Math.min(2, window.devicePixelRatio || 1);
     wide = W >= 740 && W > H * 1.08;
     root.classList.toggle('wide', wide);
@@ -869,6 +917,7 @@
     if (still) { drawStills(); return; }
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(screenH * dpr);
+    ctx.imageSmoothingQuality = 'high';
     if (at) {
       x = stops[at.i] + share * legs[at.i].length;
       if (launch) { flight.from = legs[0].length * 0.62; wake(); return; }
@@ -880,6 +929,7 @@
 
   function drawStills() {
     if (!legs.length) return;
+    media.forEach((item) => { if (item) item.poster.fetch(); });
     sections.forEach((section, n) => {
       let sheet = section.querySelector('canvas');
       if (!sheet) {
@@ -929,9 +979,14 @@
     if (x < 2 && !window.location.hash) {
       // Opens already inside the o, then pulls back until the letter is part of a name.
       x = legs[0].length * 0.62;
-      flight = { from: x, to: 0, start: performance.now() + 150, ms: 1900, opening: true };
+      flight = { from: x, to: 0, ms: 1900, opening: true };
     }
     listen();
-    requestAnimationFrame((now) => { last = now; frame(now); });
+    // The opening counts from the first frame shown: the browser may have prepared the page earlier.
+    requestAnimationFrame((now) => {
+      last = now;
+      if (flight && flight.opening) flight.start = now + 150;
+      frame(now);
+    });
   }
 })();

@@ -16,6 +16,7 @@
   <meta property="og:image" content="https://manishmodak.github.io/images/og.png">
   <meta name="twitter:card" content="summary_large_image">
 
+  <script>document.documentElement.classList.add('waking'); // until js/room.js has the words ready</script>
   <link rel="preload" href="../fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="../css/case-study.css">
@@ -91,7 +92,7 @@
         <section class="project" aria-labelledby="t-parallax">
           <h2 id="t-parallax" class="word" data-relief="text" style="--em: 7.95"><span>Parallax Connect</span></h2>
           <div class="screens">
-            <div class="slot" style="--ar: 320 / 730"><div class="screen" data-lamp="video"><video data-inview-play src="../images/parallax-connect/chat-loop.mp4" muted loop playsinline preload="metadata" aria-label="Asking a local model a question that needs a web search"></video></div></div>
+            <div class="slot" style="--ar: 320 / 730"><div class="screen" data-lamp><video src="../images/parallax-connect/chat-loop.mp4" data-poster="../images/parallax-connect/chat.webp" muted loop playsinline preload="none" aria-label="Asking a local model a question that needs a web search"></video></div></div>
           </div>
           <div class="project-text">
             <p>Chat from your phone with the AI running on your own PC at home. Won Gradient's AI Lab hackathon.</p>
@@ -104,7 +105,7 @@
         <section class="project project--flip" aria-labelledby="t-blackbox">
           <h2 id="t-blackbox" class="word" data-relief="text" style="--em: 4.7"><span>Black Box</span></h2>
           <div class="screens">
-            <div class="slot" style="--ar: 16 / 9"><div class="screen" data-lamp="video"><video data-inview-play src="../images/blackbox/unroll.mp4" poster="../images/blackbox/unroll-poster.jpg" muted loop playsinline preload="metadata" aria-label="Crack reports on a 3D 737 unrolling into a flat map"></video></div></div>
+            <div class="slot" style="--ar: 16 / 9"><div class="screen" data-lamp><video src="../images/blackbox/unroll.mp4" data-poster="../images/blackbox/unroll-poster.webp" muted loop playsinline preload="none" aria-label="Crack reports on a 3D 737 unrolling into a flat map"></video></div></div>
           </div>
           <div class="project-text">
             <p>An agent that searches 225,000 aircraft maintenance reports for warning signs. Built with Divyam for Graph Hacks 2026.</p>
@@ -117,7 +118,7 @@
         <section class="project" aria-labelledby="t-pcbuildsage">
           <h2 id="t-pcbuildsage" class="word" data-relief="text" style="--em: 6.1"><span>PCBuildSage</span></h2>
           <div class="screens">
-            <div class="slot" style="--ar: 476 / 800"><div class="screen" data-lamp="video"><video data-inview-play src="../images/pcbuildsage/builds.mp4" muted loop playsinline preload="metadata" aria-label="Two example builds with prices, shops and the checks they passed"></video></div></div>
+            <div class="slot" style="--ar: 476 / 800"><div class="screen" data-lamp><video src="../images/pcbuildsage/builds.mp4" data-poster="../images/pcbuildsage/builds.webp" muted loop playsinline preload="none" aria-label="Two example builds with prices, shops and the checks they passed"></video></div></div>
           </div>
           <div class="project-text">
             <p>Name a budget, get a PC you can buy in India today. AI picks the parts, code checks that they fit.</p>
@@ -131,7 +132,7 @@
         <section class="project project--flip" aria-labelledby="t-necropet">
           <h2 id="t-necropet" class="word" data-relief="text" style="--em: 4.85"><span>Necro-Pet</span></h2>
           <div class="screens">
-            <div class="slot" style="--ar: 1"><div class="screen" data-lamp="video"><video data-inview-play src="../images/necro-pet/ghost.mp4" muted loop playsinline preload="metadata" aria-label="The pet as a pixel ghost"></video></div></div>
+            <div class="slot" style="--ar: 1"><div class="screen" data-lamp><video src="../images/necro-pet/ghost.mp4" data-poster="../images/necro-pet/ghost-poster.webp" muted loop playsinline preload="none" aria-label="The pet as a pixel ghost"></video></div></div>
           </div>
           <div class="project-text">
             <p>A desktop pet that eats your commits. Stop coding and it dies, then haunts you.</p>
@@ -144,7 +145,7 @@
       </div>
 
       <section class="about" id="about">
-        <div class="medals" data-relief="medals" data-tint="1.35 0.72 0.36"></div>
+        <div class="medals" data-relief="medals"></div>
         <div class="about-lead">
           <h2>I learn by building</h2>
           <p>Mostly in Flutter. Also TypeScript, Next.js, Node.js, Python, C++ and LLM tool calling. One silver and three bronze <a href="#detail/kaggle" data-detail-open="kaggle">Kaggle medals</a> on the side.</p>
@@ -179,9 +180,9 @@
     </main>
 
     <!-- The phone in your hand. It docks in #dock, and js/room.js moves it. -->
-    <div id="hand" data-lamp="hand" data-reel="on" aria-hidden="true">
-      <video data-film src="../images/ourora/film-loop.mp4" muted loop playsinline preload="auto" tabindex="-1"></video>
-      <video data-montage src="../images/reel.mp4" muted loop playsinline preload="auto" tabindex="-1"></video>
+    <div id="hand" data-lamp data-reel="on" aria-hidden="true">
+      <video data-film src="../images/ourora/film-loop.mp4" muted loop playsinline preload="none" tabindex="-1"></video>
+      <video data-reel-clip src="../images/reel.mp4" muted loop playsinline preload="none" tabindex="-1"></video>
     </div>
   </div>
 
@@ -195,7 +196,8 @@
 
   <script src="../js/project-details.js"></script>
   <script src="../js/shared.js"></script>
-  <script src="js/main.js"></script>
+  <script src="js/light.js"></script>
   <script src="js/room.js"></script>
+  <script src="js/main.js"></script>
 </body>
 </html>

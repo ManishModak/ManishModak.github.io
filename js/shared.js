@@ -43,17 +43,27 @@ window.Portfolio = (function () {
 
   /* ---------- Footage ---------- */
 
-  // Clips play only while they are on screen. With reduced motion they wait to be played.
-  function playInView(videos, options) {
+  // Clips play only while they can be seen: on screen, with no case study over them, and
+  // allowed(video). With reduced motion they wait to be played. Returns a function that
+  // looks again, for when what is allowed changes.
+  function playInView(videos, { allowed = () => true, ...options } = {}) {
     if (reducedMotion) {
       videos.forEach((video) => { video.controls = true; });
-      return;
+      return () => {};
     }
-    const observer = new IntersectionObserver((entries) => entries.forEach(({ target, isIntersecting }) => {
-      if (isIntersecting) target.play().catch(() => {});
-      else target.pause();
-    }), options);
+    const onScreen = new Set();
+    const update = () => videos.forEach((video) => {
+      const seen = onScreen.has(video) && !document.body.classList.contains('detail-open') && allowed(video);
+      if (!seen) video.pause();
+      else if (video.paused) video.play().catch(() => {});
+    });
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(({ target, isIntersecting }) => onScreen[isIntersecting ? 'add' : 'delete'](target));
+      update();
+    }, options);
     videos.forEach((video) => observer.observe(video));
+    document.addEventListener('casestudy', update);
+    return update;
   }
 
   /* ---------- MobileSpec race ---------- */
@@ -233,6 +243,7 @@ window.Portfolio = (function () {
       page.classList.add('detail--active');
       page.setAttribute('aria-hidden', 'false');
       content.inert = true;
+      document.dispatchEvent(new Event('casestudy')); // opened or closed: see playInView
       // Moving between case studies replaces the entry, so Back still returns to the page.
       if (addHistory) history[first ? 'pushState' : 'replaceState'](null, '', '#detail/' + id);
       back.focus({ preventScroll: true });
@@ -248,6 +259,7 @@ window.Portfolio = (function () {
       page.classList.remove('detail--active');
       page.setAttribute('aria-hidden', 'true');
       content.inert = false;
+      document.dispatchEvent(new Event('casestudy'));
       if (cleanUrl) history.replaceState(null, '', window.location.pathname + window.location.search);
       const focus = (onClose && onClose(id, id !== firstId)) || returnFocus;
       if (focus) focus.focus({ preventScroll: true });

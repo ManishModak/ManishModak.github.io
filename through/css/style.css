@@ -169,9 +169,16 @@ video {
   font-weight: 600;
 }
 
-/* White over black, black over white: readable whatever flies past underneath. */
-.through .nav {
-  mix-blend-mode: difference;
+/* Worlds fly past underneath, so the nav brings its own dark. */
+.through .nav::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -2;
+  height: 104px;
+  background: linear-gradient(#000 46px, rgba(0, 0, 0, 0.7) 68px, rgba(0, 0, 0, 0));
+  opacity: var(--shade, 0);
+  pointer-events: none;
 }
 
 .nav nav {
@@ -301,6 +308,11 @@ video {
   justify-content: space-between;
   gap: 0.9em 2em;
   font-size: 1.15em;
+}
+
+/* Safari's "pretty" breaks the two-line pitch into three. */
+.hero-foot p {
+  text-wrap: wrap;
 }
 
 :is(.through, .still) .text {
@@ -488,6 +500,11 @@ html:not(.wide) #contact h2 {
 }
 
 @media (max-width: 1099px) {
+  .through .nav::before {
+    height: 76px;
+    background: linear-gradient(#000 44px, rgba(0, 0, 0, 0.7) 56px, rgba(0, 0, 0, 0));
+  }
+
   .nav-toggle {
     display: block;
   }
@@ -503,10 +520,6 @@ html:not(.wide) #contact h2 {
 
   .nav nav {
     display: none;
-  }
-
-  .nav-open .nav {
-    mix-blend-mode: normal;
   }
 
   .nav-open .nav nav {
