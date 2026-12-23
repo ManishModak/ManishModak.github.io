@@ -16,7 +16,7 @@
   <meta property="og:image" content="https://manishmodak.github.io/images/og.png">
   <meta name="twitter:card" content="summary_large_image">
 
-  <!-- JetBrains Mono is only for the ASCII creatures in js/sea.js. -->
+  <!-- JetBrains Mono is only for the ASCII creatures in ../js/sea.js. -->
   <link rel="preload" href="../fonts/jetbrains-mono-500.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../fonts/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="css/detail.css">
 
   <script type="importmap">
-    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+    { "imports": { "three": "../js/vendor/three-0.170.0.module.min.js" } }
   </script>
   <link rel="canonical" href="https://manishmodak.github.io/">
   <link rel="stylesheet" href="../dice/switch.css">
@@ -33,14 +33,14 @@
 </head>
 <body>
 
-  <canvas id="sea-canvas" class="water" aria-hidden="true"></canvas>
+  <canvas id="sea-canvas" class="water" data-opacity="0.5 0.26" data-school="off" data-patrol="5" aria-hidden="true"></canvas>
   <canvas id="shoal" class="water" aria-hidden="true"></canvas>
 
   <div class="content-wrapper">
 
     <header class="nav">
       <div class="nav-home" data-style-switch></div>
-      <nav aria-label="Primary">
+      <nav aria-label="Primary" data-quiet>
         <a href="#work">Work</a>
         <a href="#about">About</a>
         <a href="https://drive.google.com/file/d/1DjU2AdDEz0kz-gb9yD11cXYC-bKsegRI/view?usp=sharing" target="_blank" rel="noopener">Resume</a>
@@ -53,8 +53,8 @@
         <!-- js/shoal.js spells this out in fish; without WebGL it shows as text. -->
         <h1 class="hero-name" data-shoal="name"><span>Manish</span> <span>Modak</span></h1>
         <div class="hero-foot">
-          <p>I ship Flutter apps and AI tools.<br>Founding Engineer at Ourora.</p>
-          <p class="links">
+          <p data-quiet>I ship Flutter apps and AI tools.<br>Founding Engineer at Ourora.</p>
+          <p class="links" data-quiet>
             <a href="mailto:modakm.dev@gmail.com">Email</a>
             <a href="https://github.com/ManishModak" target="_blank" rel="noopener">GitHub</a>
             <a href="https://linkedin.com/in/manish-modak-dev" target="_blank" rel="noopener">LinkedIn</a>
@@ -69,7 +69,7 @@
               <video data-inview-play src="../images/ourora/film-loop.mp4" muted loop playsinline preload="metadata" aria-label="Ourora Connect: chat, shared photos, countdowns and nudges"></video>
             </div>
           </div>
-          <div class="station-text">
+          <div class="station-text" data-quiet>
             <h2 id="t-ourora">Ourora Connect</h2>
             <p>A private, encrypted app for couples. 5,000+ downloads on Google Play, and I'm one of its two engineers.</p>
             <p class="links">
@@ -94,7 +94,7 @@
               <button type="button" class="race-again">Run it again</button>
             </div>
           </div>
-          <div class="station-text">
+          <div class="station-text" data-quiet>
             <h2 id="t-mobilespec">MobileSpec</h2>
             <p>Makes a phone's own AI write twice as fast. The race runs at the speeds I measured on a Redmi Note 14.</p>
             <p class="links">
@@ -110,7 +110,7 @@
               <video data-inview-play src="../images/parallax-connect/chat-loop.mp4" muted loop playsinline preload="metadata" aria-label="Asking a local model a question that needs a web search"></video>
             </div>
           </div>
-          <div class="station-text">
+          <div class="station-text" data-quiet>
             <h2 id="t-parallax">Parallax Connect</h2>
             <p>Chat from your phone with the AI running on your own PC at home. Won Gradient's AI Lab hackathon.</p>
             <p class="links">
@@ -126,7 +126,7 @@
               <video data-inview-play src="../images/blackbox/unroll.mp4" poster="../images/blackbox/unroll-poster.jpg" muted loop playsinline preload="none" aria-label="Crack reports on a 3D 737 unrolling into a flat map"></video>
             </div>
           </div>
-          <div class="station-text">
+          <div class="station-text" data-quiet>
             <h2 id="t-blackbox">Black Box</h2>
             <p>An agent that searches 225,000 aircraft maintenance reports for warning signs. Built with Divyam for Graph Hacks 2026.</p>
             <p class="links">
@@ -142,7 +142,7 @@
               <video data-inview-play src="../images/pcbuildsage/builds.mp4" muted loop playsinline preload="metadata" aria-label="Two example builds with prices, shops and the checks they passed"></video>
             </div>
           </div>
-          <div class="station-text">
+          <div class="station-text" data-quiet>
             <h2 id="t-pcbuildsage">PCBuildSage</h2>
             <p>Name a budget, get a PC you can buy in India today. AI picks the parts, code checks that they fit.</p>
             <p class="links">
@@ -159,7 +159,7 @@
               <video data-inview-play src="../images/necro-pet/ghost.mp4" muted loop playsinline preload="metadata" aria-label="The pet as a pixel ghost"></video>
             </div>
           </div>
-          <div class="station-text">
+          <div class="station-text" data-quiet>
             <h2 id="t-necropet">Necro-Pet</h2>
             <p>A desktop pet that eats your commits. Stop coding and it dies, then haunts you.</p>
             <p class="links">
@@ -172,17 +172,17 @@
 
       <section class="about" id="about">
         <div class="about-medals" data-shoal="medals"></div>
-        <div class="about-lead">
+        <div class="about-lead" data-quiet>
           <h2>I learn by building</h2>
           <p>Mostly in Flutter. Also TypeScript, Next.js, Node.js, Python, C++ and LLM tool calling. One silver and three bronze <a href="#detail/kaggle" data-detail-open="kaggle">Kaggle medals</a> on the side.</p>
         </div>
-        <ol class="roles">
+        <ol class="roles" data-quiet>
           <li><span>2026 to now</span><strong>Founding Engineer</strong><a href="https://ourora.in" target="_blank" rel="noopener">Ourora Expressions</a></li>
           <li><span>2025 to 2026</span><strong>Mobile Application Developer</strong><a href="https://www.khwaaish.com/" target="_blank" rel="noopener">Khwaaish AI</a></li>
           <li><span>2024 to 2025</span><strong>SDE Intern</strong><a href="https://drive.google.com/file/d/1NO2Im8o_qOnMwfTwqbFCPNMqVFYMAkYi/view?usp=sharing" target="_blank" rel="noopener">Sociante</a></li>
           <li><span>2021 to 2025</span><strong>B.E. in Information Technology</strong><em>I²IT Pune</em></li>
         </ol>
-        <p class="also">Also built:
+        <p class="also" data-quiet>Also built:
           <a href="https://youtu.be/GLRwsT3wRa4" target="_blank" rel="noopener">Gestalt</a>, a design memory for AI-made UI.
           <a href="https://youtu.be/K6ifq7mveio" target="_blank" rel="noopener">UpcycleAI</a>, DIY projects from your recycling.
           <a href="https://github.com/ManishModak/mt7902_driver" target="_blank" rel="noopener">A Linux driver</a> for my own WiFi card.
@@ -192,7 +192,7 @@
       <section class="contact" id="contact">
         <div class="contact-fish" data-shoal="fish"></div>
         <h2>Got room for one more?</h2>
-        <p class="contact-email">
+        <p class="contact-email" data-quiet>
           <a href="mailto:modakm.dev@gmail.com">modakm.dev@gmail.com</a>
           <button type="button" data-copy="modakm.dev@gmail.com">Copy</button>
         </p>
@@ -219,6 +219,6 @@
   <script src="../js/shared.js"></script>
   <script src="js/main.js"></script>
   <script src="js/shoal.js"></script>
-  <script type="module" src="js/sea.js"></script>
+  <script type="module" src="../js/sea.js"></script>
 </body>
 </html>

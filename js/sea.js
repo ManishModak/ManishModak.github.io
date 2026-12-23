@@ -21,8 +21,12 @@
  * Case studies get a sign-off instead: a strip above "Next case study" where one
  * creature at a time swims towards the next one.
  *
+ * Two designs use it, and set it up on the canvas: data-opacity="hero below" is how strong
+ * the glyphs are at the top of the page and further down; data-school="off" leaves the
+ * school of fish out; data-patrol adds a shark that keeps crossing the hero, first after that many seconds. Glyphs fade
+ * around every [data-quiet] element, so text stays readable with creatures behind it.
  * Sharks near the screen are published as window.SEA_THREATS (screen pixels) so the
- * shoal in js/shoal.js can scatter from them. One shark always patrols the hero.
+ * shoal in shoal/js/shoal.js can scatter from them.
  *
  * Off with reduced motion or without WebGL2. Pauses while the tab is hidden or a
  * case study covers the page.
@@ -38,8 +42,9 @@ const CELL_H = 10;
 const FONT_PX = 10;
 const RAMP = '.:-=+*#%@'; // light to dense
 const COLOR = new THREE.Color('#ffffff');
-const OPACITY = 0.5; // under the hero, where the shark is part of the show
-const OPACITY_BELOW = 0.26; // further down, where creatures pass behind text
+const [OPACITY, OPACITY_BELOW] = (canvas?.dataset.opacity ?? '0.75 0.75').split(' ').map(Number);
+const MAX_QUIET = 12; // quiet places on screen at once
+const QUIET_EDGE = 56; // CSS px over which glyphs fade towards one
 const FRAME_MS = 1000 / 30; // glyphs snap to cells, so 30 fps already reads smooth
 const SCROLL_FRAME_MS = 1000 / 60; // while scrolling, keep up with the page
 const PARALLAX = 0.5; // the sea moves at this fraction of the page's scroll (at z = 0)
@@ -68,7 +73,7 @@ const SPECIES = {
   jellyfish: { make: makeJellyfish, length: 3, speed: 0.9, depth: [-6, 4], bank: 0, vertical: 'up', drift: 0.2, zone: [0.35, 1] },
   manta: { make: makeManta, length: 7, speed: 1.7, depth: [-9, 0], bank: 0.3, vertical: 'either', drift: 0.5, zone: [0.25, 0.8] },
   turtle: { make: makeTurtle, length: 4.5, speed: 1.4, depth: [-5, 3], bank: 0.25, vertical: 'either', drift: 0.6, zone: [0, 0.5] },
-  school: { make: makeSchool, length: 5.5, speed: 2.4, depth: [-3, 6], bank: 0.35, zone: [2, 2], prey: true } // case study strip only: js/shoal.js is the page's school
+  school: { make: makeSchool, length: 5.5, speed: 2.4, depth: [-3, 6], bank: 0.35, zone: canvas?.dataset.school === 'off' ? [2, 2] : [0, 0.45], prey: true }
 };
 
 if (canvas && !reduceMotion && hasWebGL()) {
@@ -107,6 +112,7 @@ async function start() {
     resizeTimer = setTimeout(() => {
       resize();
       relayoutIfNeeded();
+      findQuiet();
     }, 120);
   }, { passive: true });
   resize();
@@ -129,6 +135,7 @@ async function start() {
   const creatures = [];
   const inks = [];
   let seabed = null;
+  let quiet = []; // the [data-quiet] places on the page, in CSS pixels: left, top, right, bottom
   const laidOut = { width: 0, height: 0, page: 0 };
 
   // World y of the middle of the screen at a scroll position: scrolling dives down.
@@ -158,7 +165,8 @@ async function start() {
     const floor = floorFor(page);
     const perScreen = THREE.MathUtils.clamp((window.innerWidth * window.innerHeight) / 450000, 2.5, 3);
     const spacing = (2 * halfH) / perScreen;
-    const recent = ['shark']; // the hero has its own, below
+    const patrolled = 'patrol' in canvas.dataset;
+    const recent = patrolled ? ['shark'] : []; // the hero has its own, below
     for (let y = top - spacing * (0.3 + 0.3 * Math.random()); y > floor + spacing * 0.6; y -= spacing * (0.8 + 0.4 * Math.random())) {
       const kind = pickKind((top - y) / (top - floor), recent);
       recent.unshift(kind);
@@ -175,15 +183,18 @@ async function start() {
       creatures.push(creature);
     }
 
-    // The hero's own shark, sent through the name once it has had time to form.
-    const patrol = new Creature('shark', view);
-    patrol.size = SPECIES.shark.length * 1.35 * view.scale;
-    patrol.group.scale.setScalar(patrol.size);
-    patrol.launch(view, 0.12 * halfH, false, 1);
-    patrol.parked = 5;
-    patrol.rest = 9;
-    scene.add(patrol.group);
-    creatures.push(patrol);
+    if (patrolled) {
+      const patrol = new Creature('shark', view);
+      patrol.size = SPECIES.shark.length * 1.35 * view.scale;
+      patrol.group.scale.setScalar(patrol.size);
+      const wait = Number(canvas.dataset.patrol);
+      patrol.launch(view, 0.12 * halfH, !wait, 1);
+      if (wait) patrol.parked = wait;
+      else patrol.position.x = 0; // already in the middle of the screen as the page opens
+      patrol.rest = 9;
+      scene.add(patrol.group);
+      creatures.push(patrol);
+    }
 
     placeSeabed(floor);
   }
@@ -241,11 +252,24 @@ async function start() {
     let pageTimer = 0;
     new ResizeObserver(() => {
       clearTimeout(pageTimer);
-      pageTimer = setTimeout(relayoutIfNeeded, 300);
+      pageTimer = setTimeout(() => {
+        relayoutIfNeeded();
+        findQuiet();
+      }, 300);
     }).observe(document.body);
   }
 
+  function findQuiet() {
+    quiet = Array.from(document.querySelectorAll('[data-quiet]'), (el) => {
+      const box = el.getBoundingClientRect();
+      return [box.left, box.top + window.scrollY, box.right, box.bottom + window.scrollY];
+    });
+  }
+
+  findQuiet();
+
   let lastScroll = -1;
+  let sinceSwim = 0;
   let last = performance.now();
   let rafId = 0;
 
@@ -254,8 +278,12 @@ async function start() {
     const scrolling = window.scrollY !== lastScroll;
     if (now - last < (scrolling ? SCROLL_FRAME_MS : FRAME_MS) - 2) return;
     const elapsed = (now - last) / 1000;
-    const dt = Math.min(0.1, elapsed);
     last = now;
+    // Everything swims at 30 fps; while scrolling, the frames between only move the camera.
+    sinceSwim += elapsed;
+    const swims = sinceSwim * 1000 > FRAME_MS - 2;
+    const dt = Math.min(0.1, sinceSwim);
+    if (swims) sinceSwim = 0;
     // A fast flick of the page startles whatever is on screen.
     const flick = lastScroll < 0 ? 0 : Math.abs(window.scrollY - lastScroll) / elapsed / window.innerHeight;
     const fright = flick > FLICK_SCREENS_S ? Math.min(1.2, 0.4 + (flick - FLICK_SCREENS_S) / FLICK_SCREENS_S) : 0;
@@ -275,7 +303,7 @@ async function start() {
       const near = creature.hold || Math.abs(creature.position.y - view.cameraY) < halfH * 1.5 + creature.size;
       if (near) {
         if (fright && !creature.parked && !creature.unseen) creature.spook(fright);
-        creature.update(dt, view, pointer);
+        if (swims) creature.update(dt, view, pointer);
         if (creature.inked) {
           creature.inked = false;
           const ink = makeInk(creature.position, creature.size);
@@ -286,16 +314,16 @@ async function start() {
       creature.group.visible = near && !creature.parked;
     }
     publishThreats();
-    for (let i = inks.length - 1; i >= 0; i--) {
+    for (let i = inks.length - 1; swims && i >= 0; i--) {
       if (inks[i].update(dt)) continue;
       scene.remove(inks[i].group);
       inks[i].dispose();
       inks.splice(i, 1);
     }
-    seabed?.update(dt, view);
+    if (swims) seabed?.update(dt, view);
 
     const past = THREE.MathUtils.clamp(window.scrollY / window.innerHeight, 0, 1);
-    glyphs.draw(scene, camera, THREE.MathUtils.lerp(OPACITY, OPACITY_BELOW, past));
+    glyphs.draw(scene, camera, THREE.MathUtils.lerp(OPACITY, OPACITY_BELOW, past), quiet);
   }
 
   // Where each shark on screen is, in CSS pixels: r is half its body length.
@@ -511,8 +539,18 @@ function createGlyphRenderer(canvas) {
       camera.aspect = view.aspect;
       camera.updateProjectionMatrix();
     },
-    draw(scene, camera, opacity = OPACITY) {
+    draw(scene, camera, opacity = OPACITY, quiet = []) {
       ascii.uniforms.uOpacity.value = opacity;
+      // In canvas pixels, which count up from the bottom.
+      const dpr = renderer.getPixelRatio(), { height } = canvas, { scrollY } = window;
+      let places = 0;
+      for (const [left, top, right, bottom] of quiet) {
+        const low = height - (bottom - scrollY) * dpr, high = height - (top - scrollY) * dpr;
+        if (high < -QUIET_EDGE * dpr || low > height + QUIET_EDGE * dpr || places === MAX_QUIET) continue;
+        ascii.uniforms.uQuiet.value[places++].set(left * dpr, low, right * dpr, high);
+      }
+      ascii.uniforms.uPlaces.value = places;
+      ascii.uniforms.uEdge.value = QUIET_EDGE * dpr;
       renderer.setRenderTarget(target);
       renderer.render(scene, camera);
       renderer.setRenderTarget(null);
@@ -570,7 +608,10 @@ function createAsciiPass(sceneTexture) {
     uCellPx: { value: new THREE.Vector2(CELL_W, CELL_H) },
     uGlyphs: { value: RAMP.length },
     uColor: { value: COLOR },
-    uOpacity: { value: OPACITY }
+    uOpacity: { value: OPACITY },
+    uQuiet: { value: Array.from({ length: MAX_QUIET }, () => new THREE.Vector4()) },
+    uPlaces: { value: 0 },
+    uEdge: { value: 1 }
   };
   const material = new THREE.ShaderMaterial({
     uniforms,
@@ -589,6 +630,9 @@ function createAsciiPass(sceneTexture) {
       uniform float uGlyphs;
       uniform vec3 uColor;
       uniform float uOpacity;
+      uniform vec4 uQuiet[${MAX_QUIET}]; // left, bottom, right, top
+      uniform int uPlaces;
+      uniform float uEdge;
       void main() {
         vec2 cellPos = gl_FragCoord.xy / uCellPx;
         vec2 cell = floor(cellPos);
@@ -598,6 +642,12 @@ function createAsciiPass(sceneTexture) {
         float index = min(floor(v * uGlyphs * 1.1), uGlyphs - 1.0);
         vec2 uv = vec2((index + fract(cellPos.x)) / uGlyphs, fract(cellPos.y));
         float alpha = texture2D(uAtlas, uv).a * uOpacity * (0.6 + 0.4 * v);
+        vec2 middle = (cell + 0.5) * uCellPx; // a glyph fades as a whole
+        for (int i = 0; i < ${MAX_QUIET}; i++) {
+          if (i >= uPlaces) break;
+          vec2 away = max(max(uQuiet[i].xy - middle, middle - uQuiet[i].zw), 0.0);
+          alpha *= mix(0.1, 1.0, smoothstep(0.0, uEdge, length(away)));
+        }
         gl_FragColor = vec4(uColor * alpha, alpha);
       }`
   });

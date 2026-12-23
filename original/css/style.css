@@ -1,0 +1,743 @@
+/* ============================================
+   The first design of this site, in black: ASCII creatures (../../js/sea.js) swim behind
+   the name, a phone and a grid of projects. The projects are the only colour on the page.
+   ============================================ */
+
+@font-face {
+  font-family: 'Space Grotesk';
+  font-weight: 700;
+  font-display: swap;
+  src: url('../../fonts/space-grotesk-700.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../fonts/inter-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-weight: 700;
+  font-display: swap;
+  src: url('../../fonts/inter-700.woff2') format('woff2');
+}
+
+/* The creatures are drawn with it. */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-weight: 500;
+  font-display: swap;
+  src: url('../../fonts/jetbrains-mono-500.woff2') format('woff2');
+}
+
+:root {
+  --ink: #fff;
+  --ink-soft: #b4b4b4;
+  --line: rgba(255, 255, 255, 0.17);
+  --tile: #0b0b0b;
+  --heading: 'Space Grotesk', system-ui, sans-serif;
+  --font: 'Inter', system-ui, sans-serif;
+  --gutter: clamp(20px, 4vw, 64px);
+  --radius: 22px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  background: #000;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  color: var(--ink);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2 {
+  font-family: var(--heading);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgba(255, 255, 255, 0.4);
+  text-underline-offset: 0.26em;
+  transition: text-decoration-color 0.2s;
+}
+
+a:hover {
+  text-decoration-color: currentColor;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+#sea-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+
+#sea-canvas.ready {
+  opacity: 1;
+}
+
+.content-wrapper {
+  position: relative;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em 1.4em;
+}
+
+.button {
+  padding: 0.6em 1.25em;
+  border-radius: 99px;
+  background: #fff;
+  color: #000;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 0.3s var(--ease);
+}
+
+.button:hover {
+  transform: scale(1.05);
+}
+
+/* ---------- Nav ---------- */
+.nav {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px var(--gutter);
+  font-size: 1rem;
+}
+
+.nav nav {
+  display: flex;
+  gap: clamp(16px, 2.4vw, 34px);
+}
+
+.nav nav a {
+  text-decoration-color: transparent;
+}
+
+.nav nav a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* ---------- Hero ---------- */
+.hero {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(24px, 4vw, 70px);
+  padding: 92px clamp(20px, 8vw, 150px) 48px var(--gutter);
+}
+
+.hero-text {
+  justify-self: start;
+}
+
+.hero-name {
+  margin-left: -0.05em; /* line the M up with the text under it */
+  font-size: min(14.6vw, 30vh);
+  line-height: 0.86;
+  letter-spacing: -0.06em;
+}
+
+.hero-name span {
+  display: block;
+  width: max-content;
+}
+
+.hero-foot {
+  display: grid;
+  gap: 26px;
+  width: max-content;
+  max-width: 100%;
+  margin-top: clamp(28px, 5vh, 56px);
+  font-size: clamp(1.1rem, 1.5vw, 1.4rem);
+  line-height: 1.4;
+}
+
+.hero-foot .links {
+  font-size: 1.0625rem;
+}
+
+.hero-phone {
+  perspective: 1300px;
+  animation: float 7s ease-in-out infinite;
+}
+
+.phone {
+  --height: min(76vh, 720px, 44vw);
+  position: relative;
+  box-sizing: content-box;
+  height: var(--height);
+  width: calc(var(--height) * 9 / 17.4);
+  padding: 9px;
+  border-radius: 44px;
+  background: linear-gradient(140deg, #6e6e6e, #1c1c1c 22%, #0c0c0c 62%, #4a4a4a);
+  transform: rotateY(calc(-17deg + var(--turn, 0) * 13deg)) rotateX(calc(7deg - var(--tip, 0) * 9deg));
+  transition: transform 0.5s var(--ease);
+}
+
+.phone video {
+  border-radius: 35px;
+  background: #000;
+  object-fit: contain;
+}
+
+.phone::after {
+  content: '';
+  position: absolute;
+  top: 19px;
+  left: 50%;
+  width: 26%;
+  height: 20px;
+  margin-left: -13%;
+  border-radius: 10px;
+  background: #000;
+}
+
+@keyframes float {
+  50% { transform: translateY(-14px); }
+}
+
+/* ---------- Projects ---------- */
+.work {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+  max-width: 1560px;
+  margin: 0 auto;
+  padding: 80px var(--gutter);
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius);
+  background: var(--tile);
+  overflow: hidden;
+}
+
+/* The edge lights up under the pointer (js/main.js sets --x and --y). */
+.tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 1px;
+  border-radius: inherit;
+  background: radial-gradient(340px circle at var(--x, 50%) var(--y, -300px), #fff, transparent) var(--line);
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+.tile--ourora { grid-column: span 8; }
+.tile--pcbs { grid-column: span 4; }
+.tile--mobilespec { grid-column: span 5; }
+.tile--parallax { grid-column: span 7; }
+.tile--blackbox { grid-column: span 8; }
+.tile--necropet { grid-column: span 4; }
+
+.tile-visual {
+  flex: 1 1 auto;
+  min-height: 0;
+  background: #000;
+  overflow: hidden;
+}
+
+.tile--ourora .tile-visual { aspect-ratio: 16 / 9; flex: none; }
+.tile--blackbox .tile-visual { aspect-ratio: 1280 / 484; flex: none; }
+
+.tile-visual video {
+  transition: transform 0.9s var(--ease);
+}
+
+.tile:hover .tile-visual video {
+  transform: scale(1.025);
+}
+
+.tile-text {
+  display: grid;
+  gap: 12px;
+  padding: 24px 28px 26px;
+}
+
+.tile h2 {
+  font-size: clamp(1.6rem, 2.1vw, 2.1rem);
+}
+
+.tile-text p {
+  max-width: 34em;
+  color: var(--ink-soft);
+}
+
+.tile-text .links {
+  margin-top: 4px;
+  color: var(--ink);
+}
+
+/* The whole tile opens the case study; its other links stay above that. */
+.tile-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: var(--radius);
+}
+
+.tile-open:focus-visible {
+  outline: 0;
+}
+
+.tile-open:focus-visible::after {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+
+.tile .links a:not(.tile-open) {
+  position: relative;
+  z-index: 2;
+}
+
+/* PCBuildSage: the parts of a build arrive one by one, then the checks pass. */
+.build {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 26px 28px 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.build-ask {
+  align-self: flex-end;
+  padding: 0.55em 1em;
+  border-radius: 16px 16px 4px 16px;
+  background: #242424;
+}
+
+.build ul {
+  list-style: none;
+}
+
+.build li,
+.build-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.build li {
+  padding: 0.34em 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.build li span:last-child {
+  color: var(--ink-soft);
+}
+
+.build-total strong {
+  font-family: var(--heading);
+  font-size: 2rem;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.can-run .build li,
+.can-run .build-total {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.can-run .build.is-run li,
+.can-run .build.is-run .build-total {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.4s, transform 0.5s var(--ease);
+  transition-delay: calc(0.35s + var(--n, 0) * 0.16s);
+}
+
+/* MobileSpec: two bars filling at the two measured speeds. */
+.speed {
+  display: grid;
+  align-content: center;
+  gap: 26px;
+  padding: 34px 28px;
+}
+
+.speed strong {
+  font-family: var(--heading);
+  font-size: clamp(5rem, 9.6vw, 9rem);
+  line-height: 0.8;
+  letter-spacing: -0.07em;
+}
+
+.speed dl {
+  display: grid;
+  gap: 14px;
+}
+
+.speed dl div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.speed dl div::after {
+  content: '';
+  flex: 0 0 100%;
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(#fff 0 0) no-repeat 0 / calc(var(--share) * 100%) 100% #242424;
+}
+
+.speed dl div:first-child::after {
+  background-image: linear-gradient(#8a8a8a 0 0);
+}
+
+.speed dd {
+  color: var(--ink-soft);
+}
+
+.can-run .speed:not(.is-run) dl div::after {
+  background-size: 0 100%;
+}
+
+.speed.is-run dl div::after {
+  transition: background-size 2.2s linear 0.3s;
+}
+
+/* Parallax: the phone recording stands beside its text. */
+.tile--parallax {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  min-height: 480px;
+}
+
+.tile--parallax .tile-visual {
+  flex: 0 0 44%;
+  display: grid;
+  place-items: center;
+  padding: 34px 28px 0;
+  background: none;
+}
+
+.tile--parallax video {
+  align-self: start;
+  width: min(100%, 250px);
+  height: auto;
+  aspect-ratio: 320 / 732;
+  border-radius: 24px;
+  outline: 1px solid var(--line);
+}
+
+.tile--parallax .tile-text {
+  align-content: end;
+}
+
+.tile--necropet .tile-visual {
+  position: relative;
+  min-height: 240px;
+}
+
+.tile--necropet video {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------- About ---------- */
+.about {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 56px clamp(48px, 8vw, 130px);
+  align-items: start;
+  max-width: 1560px;
+  margin: 0 auto;
+  padding: 130px var(--gutter);
+}
+
+.about-lead {
+  display: grid;
+  gap: 24px;
+  font-size: clamp(1.1rem, 1.4vw, 1.3rem);
+}
+
+.about h2 {
+  font-size: clamp(2.6rem, 5vw, 5rem);
+}
+
+.also {
+  color: var(--ink-soft);
+}
+
+.also a {
+  color: var(--ink);
+}
+
+.roles {
+  list-style: none;
+}
+
+.roles li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 20px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.roles strong {
+  grid-column: 1 / -1;
+  font-size: 1.25rem;
+}
+
+.roles a,
+.roles em {
+  justify-self: start;
+  font-style: normal;
+}
+
+.roles span {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Contact: the seabed ---------- */
+.contact {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 30px;
+  padding: 60px var(--gutter) 22vh;
+  text-align: center;
+}
+
+.contact h2 {
+  max-width: 10em;
+  font-size: clamp(2.8rem, 7.4vw, 7.4rem);
+  line-height: 0.95;
+}
+
+.contact-email {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px 20px;
+  font-size: clamp(1.2rem, 2vw, 1.6rem);
+}
+
+.contact-email button {
+  min-width: 5.6em;
+  font-size: 1rem;
+}
+
+.contact .links {
+  justify-content: center;
+}
+
+/* ---------- Smaller screens ---------- */
+@media (max-width: 1100px) {
+  .tile--ourora,
+  .tile--blackbox {
+    grid-column: span 12;
+  }
+
+  .tile--pcbs,
+  .tile--mobilespec,
+  .tile--necropet {
+    grid-column: span 6;
+  }
+
+  .tile--parallax {
+    grid-column: span 6;
+    flex-direction: column;
+  }
+
+  .tile--parallax .tile-visual {
+    flex: none;
+    height: 400px;
+  }
+
+  .tile--parallax .tile-text {
+    position: relative;
+    background: var(--tile);
+  }
+}
+
+@media (max-width: 760px), (max-width: 1000px) and (orientation: portrait) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: space-between;
+    padding: 96px var(--gutter) 30px;
+    overflow: hidden;
+  }
+
+  .hero-text {
+    display: contents;
+  }
+
+  .hero-name {
+    font-size: min(28vw, 24vh);
+  }
+
+  .hero-phone {
+    justify-self: center;
+    order: 1;
+  }
+
+  .phone {
+    --height: min(42vh, 100vh - 56vw - 272px);
+    padding: 7px;
+    border-radius: 30px;
+  }
+
+  .phone video {
+    border-radius: 24px;
+  }
+
+  .phone::after {
+    top: 13px;
+    height: 13px;
+  }
+
+  .hero-foot {
+    order: 2;
+    gap: 18px;
+    margin: 0;
+  }
+
+  .hero-foot .links {
+    gap: 0.5em 1.1em;
+    font-size: 1rem;
+  }
+
+  .hero-foot .button {
+    padding-inline: 1em;
+  }
+}
+
+@media (max-width: 760px) {
+  .work {
+    gap: 12px;
+    padding-block: 60px;
+  }
+
+  .work .tile {
+    grid-column: span 12;
+  }
+
+  .tile--necropet .tile-visual {
+    min-height: 300px;
+  }
+
+  .tile-text {
+    padding: 22px 20px 24px;
+  }
+
+  .build,
+  .speed {
+    padding: 22px 20px;
+  }
+
+  .about {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 90px var(--gutter);
+  }
+
+  .contact {
+    padding-bottom: 26vh;
+  }
+}
+
+@media (max-width: 600px) {
+  .nav {
+    padding-block: 18px;
+  }
+
+  .nav a[href='#contact'] {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .hero-phone {
+    animation: none;
+  }
+
+  /* The films have play buttons then, so they go above the tile's own link. */
+  .tile-visual {
+    position: relative;
+    z-index: 2;
+  }
+}

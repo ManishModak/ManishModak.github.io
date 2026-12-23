@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manish Modak, Flutter and AI engineer</title>
+  <meta name="description" content="Manish Modak ships Flutter apps and AI tools. Founding Engineer at Ourora, whose app has 5,000+ downloads on Google Play.">
+  <meta name="author" content="Manish Modak">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
+
+  <meta property="og:title" content="Manish Modak, Flutter and AI engineer">
+  <meta property="og:description" content="I ship Flutter apps and AI tools. Founding Engineer at Ourora.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://manishmodak.github.io/">
+  <meta property="og:image" content="https://manishmodak.github.io/images/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="preload" href="../fonts/space-grotesk-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/jetbrains-mono-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="../css/case-study.css">
+  <link rel="stylesheet" href="css/detail.css">
+
+  <script type="importmap">
+    { "imports": { "three": "../js/vendor/three-0.170.0.module.min.js" } }
+  </script>
+  <link rel="canonical" href="https://manishmodak.github.io/">
+  <link rel="stylesheet" href="../dice/switch.css">
+  <script src="../dice/styles.js"></script>
+  <script src="../dice/switch.js"></script>
+</head>
+<body>
+
+  <canvas id="sea-canvas" data-opacity="0.8 0.8" data-patrol="0" aria-hidden="true"></canvas>
+
+  <div class="content-wrapper">
+
+    <header class="nav">
+      <div class="nav-home" data-style-switch></div>
+      <nav aria-label="Primary" data-quiet>
+        <a href="#work">Work</a>
+        <a href="#about">About</a>
+        <a href="https://drive.google.com/file/d/1DjU2AdDEz0kz-gb9yD11cXYC-bKsegRI/view?usp=sharing" target="_blank" rel="noopener">Resume</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" id="top">
+        <div class="hero-text">
+          <h1 class="hero-name"><span>Manish</span> <span>Modak</span></h1>
+          <div class="hero-foot" data-quiet>
+            <p>I ship Flutter apps and AI tools.<br>Founding Engineer at Ourora.</p>
+            <p class="links">
+              <a class="button" href="#work">See my work</a>
+              <a href="mailto:modakm.dev@gmail.com">Email</a>
+              <a href="https://github.com/ManishModak" target="_blank" rel="noopener">GitHub</a>
+              <a href="https://linkedin.com/in/manish-modak-dev" target="_blank" rel="noopener">LinkedIn</a>
+            </p>
+          </div>
+        </div>
+        <div class="hero-phone">
+          <div class="phone" id="phone">
+            <video data-inview-play src="../images/ourora/film-loop.mp4" poster="../images/ourora/launch-film-poster.webp" muted loop playsinline preload="none" aria-label="Ourora Connect: chat, shared photos, countdowns and nudges"></video>
+          </div>
+        </div>
+      </section>
+
+      <section class="work" id="work" aria-label="Work">
+        <article class="tile tile--ourora">
+          <div class="tile-visual">
+            <video data-inview-play src="../images/ourora/echos-preview.mp4" poster="../images/ourora/echos-preview.webp" muted loop playsinline preload="none" aria-label="A nudge and a postcard arriving on a partner's home screen"></video>
+          </div>
+          <div class="tile-text">
+            <h2>Ourora Connect</h2>
+            <p>A private, encrypted app for couples. 5,000+ downloads on Google Play, and I'm one of its two engineers.</p>
+            <p class="links">
+              <a class="tile-open" href="#detail/ourora-connect" data-detail-open="ourora-connect" aria-label="Ourora Connect case study">Case study</a>
+              <a href="https://play.google.com/store/apps/details?id=com.ourora.connect" target="_blank" rel="noopener">Google Play</a>
+              <a href="https://apps.apple.com/us/app/ourora-connect/id6759134873" target="_blank" rel="noopener">App Store</a>
+            </p>
+          </div>
+        </article>
+
+        <article class="tile tile--pcbs">
+          <!-- One of the site's own example builds, with its prices from 30 October 2026. -->
+          <div class="tile-visual build" data-inview-run>
+            <p class="build-ask">A 1080p gaming PC for under ₹90,000.</p>
+            <ul>
+              <li><span>RTX 5060 8GB</span><span>₹33,990</span></li>
+              <li><span>Ryzen 5 5600</span><span>₹12,990</span></li>
+              <li><span>B550M-A Pro</span><span>₹6,300</span></li>
+              <li><span>16GB DDR4</span><span>₹13,040</span></li>
+              <li><span>1TB NVMe SSD</span><span>₹13,375</span></li>
+              <li><span>650W Bronze</span><span>₹2,999</span></li>
+              <li><span>ATX case</span><span>₹1,999</span></li>
+              <li><span>CPU cooler</span><span>₹1,550</span></li>
+            </ul>
+            <p class="build-total"><span>11 checks passed</span><strong>₹86,243</strong></p>
+          </div>
+          <div class="tile-text">
+            <h2>PCBuildSage</h2>
+            <p>Name a budget, get a PC you can buy in India today. AI picks the parts, code checks that they fit.</p>
+            <p class="links">
+              <a class="tile-open" href="#detail/pcbuildsage" data-detail-open="pcbuildsage" aria-label="PCBuildSage case study">Case study</a>
+              <a href="https://pcbuildsage.onrender.com/" target="_blank" rel="noopener">Try it</a>
+              <a href="https://github.com/ManishModak/pcbuildsage" target="_blank" rel="noopener">Source</a>
+            </p>
+          </div>
+        </article>
+
+        <article class="tile tile--mobilespec">
+          <div class="tile-visual speed" data-inview-run>
+            <strong>2.07×</strong>
+            <dl>
+              <div style="--share: 0.482"><dt>Stock llama.cpp</dt><dd>5.39 tokens/s</dd></div>
+              <div style="--share: 1"><dt>MobileSpec</dt><dd>11.18 tokens/s</dd></div>
+            </dl>
+          </div>
+          <div class="tile-text">
+            <h2>MobileSpec</h2>
+            <p>Makes a phone's own AI write twice as fast. Measured on a Redmi Note 14.</p>
+            <p class="links">
+              <a class="tile-open" href="#detail/mobilespec" data-detail-open="mobilespec" aria-label="MobileSpec case study">Case study</a>
+              <a href="https://github.com/ManishModak/llama-edge-android" target="_blank" rel="noopener">Source</a>
+            </p>
+          </div>
+        </article>
+
+        <article class="tile tile--parallax">
+          <div class="tile-visual">
+            <video data-inview-play src="../images/parallax-connect/chat-loop.mp4" poster="../images/parallax-connect/chat.webp" muted loop playsinline preload="none" aria-label="Asking a local model a question that needs a web search"></video>
+          </div>
+          <div class="tile-text">
+            <h2>Parallax Connect</h2>
+            <p>Chat from your phone with the AI running on your own PC at home. Won Gradient's AI Lab hackathon.</p>
+            <p class="links">
+              <a class="tile-open" href="#detail/parallax-connect" data-detail-open="parallax-connect" aria-label="Parallax Connect case study">Case study</a>
+              <a href="https://github.com/ManishModak/parallax-connect-mobile" target="_blank" rel="noopener">Source</a>
+            </p>
+          </div>
+        </article>
+
+        <article class="tile tile--blackbox">
+          <div class="tile-visual">
+            <video data-inview-play src="../images/blackbox/unroll-dark.mp4" poster="../images/blackbox/unroll-dark.webp" muted loop playsinline preload="none" aria-label="Crack reports on a 3D 737 unrolling into a flat map"></video>
+          </div>
+          <div class="tile-text">
+            <h2>Black Box</h2>
+            <p>An agent that searches 225,000 aircraft maintenance reports for warning signs. Built with Divyam for Graph Hacks 2026.</p>
+            <p class="links">
+              <a class="tile-open" href="#detail/black-box" data-detail-open="black-box" aria-label="Black Box case study">Case study</a>
+              <a href="https://github.com/divyam2356/GraphsHackathon" target="_blank" rel="noopener">Source</a>
+            </p>
+          </div>
+        </article>
+
+        <article class="tile tile--necropet">
+          <div class="tile-visual">
+            <video data-inview-play src="../images/necro-pet/ghost.mp4" poster="../images/necro-pet/ghost-poster.webp" muted loop playsinline preload="none" aria-label="The pet as a pixel ghost"></video>
+          </div>
+          <div class="tile-text">
+            <h2>Necro-Pet</h2>
+            <p>A desktop pet that eats your commits. Stop coding and it dies, then haunts you.</p>
+            <p class="links">
+              <a class="tile-open" href="#detail/necro-pet" data-detail-open="necro-pet" aria-label="Necro-Pet case study">Case study</a>
+              <a href="https://github.com/ManishModak/necro-pet" target="_blank" rel="noopener">Source</a>
+            </p>
+          </div>
+        </article>
+      </section>
+
+      <section class="about" id="about">
+        <div class="about-lead" data-quiet>
+          <h2>I learn by building</h2>
+          <p>Mostly in Flutter. Also TypeScript, Next.js, Node.js, Python, C++ and LLM tool calling. One silver and three bronze <a href="#detail/kaggle" data-detail-open="kaggle">Kaggle medals</a> on the side.</p>
+          <p class="also">Also built:
+            <a href="https://youtu.be/GLRwsT3wRa4" target="_blank" rel="noopener">Gestalt</a>, a design memory for AI-made UI.
+            <a href="https://youtu.be/K6ifq7mveio" target="_blank" rel="noopener">UpcycleAI</a>, DIY projects from your recycling.
+            <a href="https://github.com/ManishModak/mt7902_driver" target="_blank" rel="noopener">A Linux driver</a> for my own WiFi card.
+          </p>
+        </div>
+        <ol class="roles" data-quiet>
+          <li><strong>Founding Engineer</strong><a href="https://ourora.in" target="_blank" rel="noopener">Ourora Expressions</a><span>2026 to now</span></li>
+          <li><strong>Mobile Application Developer</strong><a href="https://www.khwaaish.com/" target="_blank" rel="noopener">Khwaaish AI</a><span>2025 to 2026</span></li>
+          <li><strong>SDE Intern</strong><a href="https://drive.google.com/file/d/1NO2Im8o_qOnMwfTwqbFCPNMqVFYMAkYi/view?usp=sharing" target="_blank" rel="noopener">Sociante</a><span>2024 to 2025</span></li>
+          <li><strong>B.E. in Information Technology</strong><em>I²IT Pune</em><span>2021 to 2025</span></li>
+        </ol>
+      </section>
+
+      <section class="contact" id="contact">
+        <h2>Hiring for mobile or AI work?</h2>
+        <p class="contact-email" data-quiet>
+          <a href="mailto:modakm.dev@gmail.com">modakm.dev@gmail.com</a>
+          <button type="button" class="button" data-copy="modakm.dev@gmail.com">Copy</button>
+        </p>
+        <p class="links" data-quiet>
+          <a href="https://github.com/ManishModak" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://linkedin.com/in/manish-modak-dev" target="_blank" rel="noopener">LinkedIn</a>
+          <a href="https://www.kaggle.com/manishmodak" target="_blank" rel="noopener">Kaggle</a>
+          <a href="https://www.youtube.com/@zeinlethos" target="_blank" rel="noopener">YouTube</a>
+          <a href="https://drive.google.com/file/d/1DjU2AdDEz0kz-gb9yD11cXYC-bKsegRI/view?usp=sharing" target="_blank" rel="noopener">Resume</a>
+        </p>
+      </section>
+    </main>
+  </div>
+
+  <!-- Full-screen case study, opened by #detail/<project id> -->
+  <div id="detail-page" class="detail-page" role="dialog" aria-modal="true" aria-labelledby="detail-title" aria-hidden="true" tabindex="-1">
+    <div class="detail-topbar">
+      <button type="button" id="detail-back">Back</button>
+    </div>
+    <div class="detail-content" id="detail-body"></div>
+  </div>
+
+  <script src="../js/project-details.js"></script>
+  <script src="../js/shared.js"></script>
+  <script src="js/main.js"></script>
+  <script type="module" src="../js/sea.js"></script>
+</body>
+</html>

@@ -188,9 +188,10 @@
       return [l + bw * 0.68, t + s * 0.4];
     },
 
+    // One silver and three bronze; the orange fish is in the silver.
     medals(ctx, w, h) {
-      const r = Math.min(w / 7.2, h * 0.27), cy = h - r * 1.08;
-      [-1, 0, 1].forEach((i) => {
+      const r = Math.min(w / 9.6, h * 0.27), cy = h - r * 1.08;
+      [-1.5, -0.5, 0.5, 1.5].forEach((i) => {
         const cx = w / 2 + i * r * 2.4;
         [-1, 1].forEach((side) => {
           ctx.beginPath();
@@ -209,7 +210,7 @@
           ctx.arc(cx, cy, r * 0.6, 0, TAU, true);
         });
       });
-      return [w / 2, cy];
+      return [w / 2 - r * 3.6, cy];
     },
 
     // Every small fish as one big one. The orange fish is its eye.
@@ -375,6 +376,10 @@
 
     for (let i = 0; i < TOTAL; i++) {
       const leads = i === LEADER;
+      if (alpha[i] < 0.01 && !alphaTo[i]) { // out of sight: wait where it is
+        alpha[i] = 0;
+        continue;
+      }
       let restAngle = 0, tx, ty;
       if (ring) {
         along[i] = (along[i] + ringSpeed * dt * (leads ? 2.6 : 0.8 + rnd[i] * 0.5)) % 1;
@@ -394,7 +399,7 @@
         ty = pointer.y + Math.sin(away + 0.5) * 38;
       }
 
-      const dx = tx - x[i], dy = ty - y[i], distance = Math.hypot(dx, dy);
+      const dx = tx - x[i], dy = ty - y[i], distance = Math.sqrt(dx * dx + dy * dy); // much faster than hypot
       if (t > wake[i] || greets) {
         const top = (leads ? 1250 : 1000 + rnd[i] * 700);
         const speed = Math.min(top, distance * 5.5);
@@ -417,9 +422,10 @@
       x[i] += vx[i] * dt;
       y[i] += vy[i] * dt;
 
-      const pace = Math.hypot(vx[i], vy[i]);
+      const pace = Math.sqrt(vx[i] * vx[i] + vy[i] * vy[i]);
       const heading = pace > 26 ? Math.atan2(vy[i], vx[i]) : restAngle;
-      angle[i] += Math.atan2(Math.sin(heading - angle[i]), Math.cos(heading - angle[i])) * turn;
+      const swing = heading - angle[i];
+      angle[i] += (swing - TAU * Math.round(swing / TAU)) * turn;
       phase[i] += dt * Math.min(16, pace * 0.03);
       alpha[i] += (alphaTo[i] - alpha[i]) * fade;
       size[i] += ((leads ? leaderSize : fishSize * (0.86 + rnd[i] * 0.3)) - size[i]) * fade;
@@ -432,7 +438,7 @@
     const dx = x[i] - fromX;
     if (dx > reach || dx < -reach) return;
     const dy = (y[i] - fromY) * squash;
-    const distance = Math.hypot(dx, dy) || 1;
+    const distance = Math.sqrt(dx * dx + dy * dy) || 1;
     if (distance >= reach) return;
     const k = ((1 - distance / reach) * push) / distance;
     vx[i] += dx * k;

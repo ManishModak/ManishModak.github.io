@@ -1,0 +1,13 @@
+/* The case study page in this design; the page itself is ../../css/case-study.css. */
+.detail-page {
+  --cs-accent: #fff;
+  --cs-weight: 700;
+  --cs-tracking: -0.04em;
+}
+
+.cs h1,
+.cs h2,
+.cs dd,
+.cs-next strong {
+  font-family: var(--heading);
+}
