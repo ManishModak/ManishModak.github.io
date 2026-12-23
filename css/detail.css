@@ -9,7 +9,7 @@
   z-index: 10;
   display: flex;
   flex-direction: column;
-  background: var(--deep);
+  background: var(--ground);
   visibility: hidden;
   transform: translateY(100%);
   transition: transform 0.6s var(--ease), visibility 0s 0.6s;
@@ -29,7 +29,7 @@
   padding: 0.5em 1.2em;
   border-radius: 99px;
   background: var(--ink);
-  color: var(--deep);
+  color: var(--ground);
   font-size: 1rem;
   font-weight: 700;
 }
@@ -46,6 +46,8 @@
 }
 
 .cs-title {
+  font-weight: 900;
+  letter-spacing: -0.03em;
   font-size: clamp(2.5rem, 7vw, 5.6rem);
 }
 
@@ -77,7 +79,7 @@
 .cs-highlights dd {
   font-size: clamp(2rem, 4vw, 3.2rem);
   font-weight: 800;
-  font-stretch: 125%;
+  letter-spacing: -0.03em;
   line-height: 1.1;
 }
 
@@ -157,7 +159,7 @@
 }
 
 .cs-thumb.active {
-  box-shadow: 0 0 0 3px var(--koi);
+  box-shadow: 0 0 0 3px var(--ink);
 }
 
 .cs-section {
@@ -168,6 +170,7 @@
 }
 
 .cs-section h2 {
+  font-weight: 700;
   font-size: 1.5rem;
   line-height: 1.2;
 }
@@ -179,7 +182,7 @@
 }
 
 .cs-section li::marker {
-  color: var(--koi);
+  color: var(--ink);
 }
 
 .cs-section p,
@@ -187,26 +190,9 @@
   max-width: 38em;
 }
 
-/* Strip js/sea.js swims a creature through; collapsed when the sea is off. */
-.cs-signoff {
-  height: 150px;
-  margin-top: 72px;
-  pointer-events: none;
-}
-
-.cs-signoff:empty {
-  display: none;
-}
-
-.cs-signoff canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
 .cs-next {
   display: block;
-  margin-top: 24px;
+  margin-top: 96px;
   padding: 10px 0;
   text-align: left;
   color: var(--ink-soft);
@@ -217,7 +203,7 @@
   color: var(--ink);
   font-size: clamp(2rem, 4.6vw, 3.6rem);
   font-weight: 800;
-  font-stretch: 125%;
+  letter-spacing: -0.03em;
   line-height: 1.1;
   text-decoration: underline;
   text-decoration-thickness: 3px;
@@ -227,7 +213,7 @@
 }
 
 .cs-next:hover strong {
-  text-decoration-color: var(--koi);
+  text-decoration-color: var(--ink);
 }
 
 @media (max-width: 860px) {

@@ -1,6 +1,5 @@
 /**
- * Page behaviour that isn't the sea or the shoal:
- * - sinks the water colour with the scroll
+ * Page behaviour that isn't the lighting (js/room.js):
  * - plays footage only while it is on screen, and runs the MobileSpec race
  * - copies the email address
  * - opens case studies (#detail/<id>) from js/project-details.js, with focus and history
@@ -20,56 +19,40 @@
     return node;
   }
 
-  /* ---------- Water ---------- */
-
-  // Colour by how far down the page you are. White text reads on every one of these.
-  const WATER = [[0, [23, 71, 221]], [0.3, [17, 52, 178]], [0.65, [10, 31, 112]], [1, [4, 12, 44]]];
-
-  function initWater() {
-    let ticking = false;
-    function sink() {
-      ticking = false;
-      const length = document.documentElement.scrollHeight - window.innerHeight;
-      const depth = Math.min(1, Math.max(0, length > 0 ? window.scrollY / length : 0));
-      const below = Math.max(1, WATER.findIndex(([at]) => at >= depth));
-      const [from, a] = WATER[below - 1], [to, b] = WATER[below];
-      const k = (depth - from) / (to - from);
-      const rgb = a.map((channel, i) => Math.round(channel + (b[i] - channel) * k));
-      document.documentElement.style.setProperty('--water', `rgb(${rgb})`);
-    }
-    window.addEventListener('scroll', () => {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(sink);
-    }, { passive: true });
-    sink();
-  }
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- Footage ---------- */
 
-  // A stage hides its footage until the shoal parts (see js/shoal.js), so a clip waits for
-  // that and starts from its beginning. With reduced motion, clips wait to be played.
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const covered = (stage) => !reducedMotion && !stage.classList.contains('is-open')
-    && !document.documentElement.classList.contains('no-shoal');
-
+  // Clips play only while they are on screen. With reduced motion they wait to be played.
   function initFootage() {
     const videos = $$('[data-inview-play]');
-    if (reducedMotion) {
-      videos.forEach((video) => { video.controls = true; });
-      return;
-    }
     const observer = new IntersectionObserver((entries) => entries.forEach(({ target, isIntersecting }) => {
-      target.onScreen = isIntersecting;
-      if (!isIntersecting) target.pause();
-      else if (!covered(target.closest('.stage'))) target.play().catch(() => {});
-    }), { threshold: 0.25 });
+      if (isIntersecting) target.play().catch(() => {});
+      else target.pause();
+    }), { rootMargin: '20% 0px' });
     videos.forEach((video) => {
-      observer.observe(video);
-      video.closest('.stage').addEventListener('shoalopen', () => {
-        if (video.onScreen) video.play().catch(() => {});
-      });
+      if (reducedMotion) Object.assign(video, { controls: true, preload: 'auto' });
+      else observer.observe(video);
     });
+
+    // The phone in the hand carries a reel of everything; docked, it shows the Ourora film.
+    const hand = $('#hand'), film = $('[data-film]', hand), montage = $('[data-montage]', hand);
+    let handSeen = true;
+    if (reducedMotion) montage.currentTime = 3.4; // its brightest scene
+    const swap = () => {
+      const reel = hand.dataset.reel === 'on';
+      montage.style.opacity = reel ? '1' : '0';
+      [[montage, reel], [film, !reel]].forEach(([video, on]) => {
+        if (!on || !handSeen || reducedMotion) video.pause();
+        else if (video.paused) {
+          if (video === film) film.currentTime = 0;
+          video.play().catch(() => {});
+        }
+      });
+    };
+    new MutationObserver(swap).observe(hand, { attributes: true, attributeFilter: ['data-reel'] });
+    new IntersectionObserver(([entry]) => { handSeen = entry.isIntersecting; swap(); }).observe(hand);
+    swap();
   }
 
   /* ---------- MobileSpec race ---------- */
@@ -84,16 +67,19 @@
     const lanes = $$('.race-lane', race).map((lane) => {
       const done = el('span'), todo = el('span', { className: 'todo', textContent: RACE_TEXT, attrs: { 'aria-hidden': 'true' } });
       $('p', lane).append(done, todo);
-      return { rate: Number(lane.dataset.rate), done, todo };
+      return { lane, rate: Number(lane.dataset.rate), done, todo };
     });
     // Models write short words whole and long ones in pieces.
     const tokens = RACE_TEXT.match(/\s?[^\s]{1,6}/g);
     let startedAt = 0, rafId = 0;
 
-    function show(count, { done, todo }) {
+    function show(count, { lane, done, todo }) {
       const text = tokens.slice(0, count).join('');
       done.textContent = text;
       todo.textContent = RACE_TEXT.slice(text.length);
+      const progress = Math.min(1, count / tokens.length).toFixed(3);
+      lane.dataset.progress = progress; // js/room.js: a lane shines as its answer grows
+      lane.style.setProperty('--progress', progress);
     }
     function tick(now) {
       const seconds = (now - startedAt) / 1000;
@@ -111,18 +97,13 @@
       lanes.forEach((lane) => show(tokens.length, lane));
       return;
     }
-    // Starts once: when it is on screen and the shoal has parted (or there is no shoal).
-    const stage = race.parentElement;
-    let onScreen = false;
-    const startWhenSeen = () => {
-      if (!onScreen || covered(stage)) return;
+    // Starts once, when most of it is on screen.
+    const visible = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
       visible.disconnect();
-      stage.removeEventListener('shoalopen', startWhenSeen);
       run();
-    };
-    const visible = new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; startWhenSeen(); }, { threshold: 0.4 });
+    }, { threshold: 0.6 });
     visible.observe(race);
-    stage.addEventListener('shoalopen', startWhenSeen);
   }
 
   /* ---------- Email ---------- */
@@ -208,8 +189,6 @@
         el('h2', { textContent: title }),
         items ? el('ul', null, items.map((text) => el('li', { textContent: text }))) : el('p', { textContent: body })
       ])),
-      // js/sea.js swims a creature through this strip.
-      el('div', { className: 'cs-signoff', attrs: { 'aria-hidden': 'true' } }),
       el('button', { type: 'button', className: 'cs-next', dataset: { detailOpen: next.id } }, ['Next', el('strong', { textContent: next.title })])
     ]);
   }
@@ -273,7 +252,6 @@
     if (hashId()) open(hashId(), false);
   }
 
-  initWater();
   initFootage();
   initRace();
   initCopy();

@@ -6,7 +6,7 @@
   <title>Manish Modak, Flutter and AI engineer</title>
   <meta name="description" content="Manish Modak ships Flutter apps and AI tools. Founding Engineer at Ourora, whose app has 5,000+ downloads on Google Play.">
   <meta name="author" content="Manish Modak">
-  <meta name="theme-color" content="#1747dd">
+  <meta name="theme-color" content="#000000">
   <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
 
   <meta property="og:title" content="Manish Modak, Flutter and AI engineer">
@@ -18,26 +18,19 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- JetBrains Mono is only for the ASCII creatures in js/sea.js. -->
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Mona+Sans:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400..900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/detail.css">
 
-  <script type="importmap">
-    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
-  </script>
 </head>
 <body>
 
-  <canvas id="sea-canvas" class="water" aria-hidden="true"></canvas>
-  <canvas id="shoal" class="water" aria-hidden="true"></canvas>
+  <canvas id="room" aria-hidden="true"></canvas>
 
   <div class="content-wrapper">
 
     <header class="nav">
-      <a href="#top" class="nav-home" aria-label="Manish Modak, back to the top">
-        <svg viewBox="0 0 48 24" aria-hidden="true"><path d="M46 12C40 3 24 0 13 9L2 2c3 7 3 13 0 20l11-7c11 9 27 6 33-3Z" fill="#ff7a1a"/><circle cx="37" cy="10" r="1.9" fill="#081a5c"/></svg>
-      </a>
+      <a href="#top" class="nav-home">Manish Modak</a>
       <nav aria-label="Primary">
         <a href="#work">Work</a>
         <a href="#about">About</a>
@@ -48,8 +41,8 @@
 
     <main>
       <section class="hero" id="top">
-        <!-- js/shoal.js spells this out in fish; without WebGL it shows as text. -->
-        <h1 class="hero-name" data-shoal="name"><span>Manish</span> <span>Modak</span></h1>
+        <!-- js/room.js builds this as slabs on the wall; without WebGL it shows as text. -->
+        <h1 class="hero-name word" data-relief="text"><span>Manish</span><span>Modak</span></h1>
         <div class="hero-foot">
           <p>I ship Flutter apps and AI tools.<br>Founding Engineer at Ourora.</p>
           <p class="links">
@@ -61,115 +54,94 @@
       </section>
 
       <div id="work">
-        <section class="station" aria-labelledby="t-ourora">
-          <div class="stage" data-shoal="heart">
-            <div class="stage-media" style="--ar: 9 / 16">
-              <video data-inview-play src="images/ourora/film-loop.mp4" muted loop playsinline preload="metadata" aria-label="Ourora Connect: chat, shared photos, countdowns and nudges"></video>
-            </div>
+        <section class="project" aria-labelledby="t-ourora">
+          <h2 id="t-ourora" class="word" data-relief="text" style="--em: 7.45"><span>Ourora Connect</span></h2>
+          <div class="screens">
+            <div class="slot" id="dock" style="--ar: 9 / 16"></div>
           </div>
-          <div class="station-text">
-            <h2 id="t-ourora">Ourora Connect</h2>
+          <div class="project-text">
             <p>A private, encrypted app for couples. 5,000+ downloads on Google Play, and I'm one of its two engineers.</p>
             <p class="links">
-              <a href="#detail/ourora-connect" data-detail-open="ourora-connect" aria-label="Ourora Connect case study">Case study</a>
-              <a href="https://play.google.com/store/apps/details?id=com.ourora.connect" target="_blank" rel="noopener">Google Play</a>
-              <a href="https://apps.apple.com/us/app/ourora-connect/id6759134873" target="_blank" rel="noopener">App Store</a>
+            <a href="#detail/ourora-connect" data-detail-open="ourora-connect" aria-label="Ourora Connect case study">Case study</a>
+            <a href="https://play.google.com/store/apps/details?id=com.ourora.connect" target="_blank" rel="noopener">Google Play</a>
+            <a href="https://apps.apple.com/us/app/ourora-connect/id6759134873" target="_blank" rel="noopener">App Store</a>
             </p>
           </div>
         </section>
-
-        <section class="station station--flip" aria-labelledby="t-mobilespec">
-          <div class="stage" data-shoal="speed">
-            <div class="stage-media race" id="race">
-              <div class="race-lane" data-rate="5.39">
-                <h3>Stock llama.cpp <span>5.39 tokens/s</span></h3>
-                <p></p>
-              </div>
-              <div class="race-lane" data-rate="11.18">
-                <h3>MobileSpec <span>11.18 tokens/s</span></h3>
-                <p></p>
-              </div>
+        <section class="project project--flip" aria-labelledby="t-mobilespec">
+          <h2 id="t-mobilespec" class="word" data-relief="text" style="--em: 5.55"><span>MobileSpec</span></h2>
+          <div class="screens">
+            <div class="race" id="race">
+              <div class="race-lane" data-lamp="lane" data-rate="5.39"><h3>Stock llama.cpp <span>5.39 tokens/s</span></h3><p></p></div>
+              <div class="race-lane" data-lamp="lane" data-rate="11.18"><h3>MobileSpec <span>11.18 tokens/s</span></h3><p></p></div>
               <button type="button" class="race-again">Run it again</button>
             </div>
           </div>
-          <div class="station-text">
-            <h2 id="t-mobilespec">MobileSpec</h2>
+          <div class="project-text">
             <p>Makes a phone's own AI write twice as fast. The race runs at the speeds I measured on a Redmi Note 14.</p>
             <p class="links">
-              <a href="#detail/mobilespec" data-detail-open="mobilespec" aria-label="MobileSpec case study">Case study</a>
-              <a href="https://github.com/ManishModak/llama-edge-android" target="_blank" rel="noopener">Source</a>
+            <a href="#detail/mobilespec" data-detail-open="mobilespec" aria-label="MobileSpec case study">Case study</a>
+            <a href="https://github.com/ManishModak/llama-edge-android" target="_blank" rel="noopener">Source</a>
             </p>
           </div>
         </section>
-
-        <section class="station" aria-labelledby="t-parallax">
-          <div class="stage" data-shoal="house">
-            <div class="stage-media" style="--ar: 320 / 730">
-              <video data-inview-play src="images/parallax-connect/chat-loop.mp4" muted loop playsinline preload="metadata" aria-label="Asking a local model a question that needs a web search"></video>
-            </div>
+        <section class="project" aria-labelledby="t-parallax">
+          <h2 id="t-parallax" class="word" data-relief="text" style="--em: 7.95"><span>Parallax Connect</span></h2>
+          <div class="screens">
+            <div class="slot" style="--ar: 320 / 730"><div class="screen" data-lamp="video"><video data-inview-play src="images/parallax-connect/chat-loop.mp4" muted loop playsinline preload="metadata" aria-label="Asking a local model a question that needs a web search"></video></div></div>
           </div>
-          <div class="station-text">
-            <h2 id="t-parallax">Parallax Connect</h2>
+          <div class="project-text">
             <p>Chat from your phone with the AI running on your own PC at home. Won Gradient's AI Lab hackathon.</p>
             <p class="links">
-              <a href="#detail/parallax-connect" data-detail-open="parallax-connect" aria-label="Parallax Connect case study">Case study</a>
-              <a href="https://github.com/ManishModak/parallax-connect-mobile" target="_blank" rel="noopener">Source</a>
+            <a href="#detail/parallax-connect" data-detail-open="parallax-connect" aria-label="Parallax Connect case study">Case study</a>
+            <a href="https://github.com/ManishModak/parallax-connect-mobile" target="_blank" rel="noopener">Source</a>
             </p>
           </div>
         </section>
-
-        <section class="station station--flip" aria-labelledby="t-blackbox">
-          <div class="stage" data-shoal="plane">
-            <div class="stage-media" style="--ar: 16 / 9">
-              <video data-inview-play src="images/blackbox/unroll.mp4" poster="images/blackbox/unroll-poster.jpg" muted loop playsinline preload="none" aria-label="Crack reports on a 3D 737 unrolling into a flat map"></video>
-            </div>
+        <section class="project project--flip" aria-labelledby="t-blackbox">
+          <h2 id="t-blackbox" class="word" data-relief="text" style="--em: 4.7"><span>Black Box</span></h2>
+          <div class="screens">
+            <div class="slot" style="--ar: 16 / 9"><div class="screen" data-lamp="video"><video data-inview-play src="images/blackbox/unroll.mp4" poster="images/blackbox/unroll-poster.jpg" muted loop playsinline preload="metadata" aria-label="Crack reports on a 3D 737 unrolling into a flat map"></video></div></div>
           </div>
-          <div class="station-text">
-            <h2 id="t-blackbox">Black Box</h2>
+          <div class="project-text">
             <p>An agent that searches 225,000 aircraft maintenance reports for warning signs. Built with Divyam for Graph Hacks 2026.</p>
             <p class="links">
-              <a href="#detail/black-box" data-detail-open="black-box" aria-label="Black Box case study">Case study</a>
-              <a href="https://github.com/divyam2356/GraphsHackathon" target="_blank" rel="noopener">Source</a>
+            <a href="#detail/black-box" data-detail-open="black-box" aria-label="Black Box case study">Case study</a>
+            <a href="https://github.com/divyam2356/GraphsHackathon" target="_blank" rel="noopener">Source</a>
             </p>
           </div>
         </section>
-
-        <section class="station" aria-labelledby="t-pcbuildsage">
-          <div class="stage" data-shoal="chip">
-            <div class="stage-media" style="--ar: 476 / 800">
-              <video data-inview-play src="images/pcbuildsage/builds.mp4" muted loop playsinline preload="metadata" aria-label="Two example builds with prices, shops and the checks they passed"></video>
-            </div>
+        <section class="project" aria-labelledby="t-pcbuildsage">
+          <h2 id="t-pcbuildsage" class="word" data-relief="text" style="--em: 6.1"><span>PCBuildSage</span></h2>
+          <div class="screens">
+            <div class="slot" style="--ar: 476 / 800"><div class="screen" data-lamp="video"><video data-inview-play src="images/pcbuildsage/builds.mp4" muted loop playsinline preload="metadata" aria-label="Two example builds with prices, shops and the checks they passed"></video></div></div>
           </div>
-          <div class="station-text">
-            <h2 id="t-pcbuildsage">PCBuildSage</h2>
+          <div class="project-text">
             <p>Name a budget, get a PC you can buy in India today. AI picks the parts, code checks that they fit.</p>
             <p class="links">
-              <a href="https://pcbuildsage.onrender.com/" target="_blank" rel="noopener">Try it</a>
-              <a href="#detail/pcbuildsage" data-detail-open="pcbuildsage" aria-label="PCBuildSage case study">Case study</a>
-              <a href="https://github.com/ManishModak/pcbuildsage" target="_blank" rel="noopener">Source</a>
+            <a href="https://pcbuildsage.onrender.com/" target="_blank" rel="noopener">Try it</a>
+            <a href="#detail/pcbuildsage" data-detail-open="pcbuildsage" aria-label="PCBuildSage case study">Case study</a>
+            <a href="https://github.com/ManishModak/pcbuildsage" target="_blank" rel="noopener">Source</a>
             </p>
           </div>
         </section>
-
-        <section class="station station--flip" aria-labelledby="t-necropet">
-          <div class="stage" data-shoal="ghost">
-            <div class="stage-media" style="--ar: 1">
-              <video data-inview-play src="images/necro-pet/ghost.mp4" muted loop playsinline preload="metadata" aria-label="The pet as a pixel ghost"></video>
-            </div>
+        <section class="project project--flip" aria-labelledby="t-necropet">
+          <h2 id="t-necropet" class="word" data-relief="text" style="--em: 4.85"><span>Necro-Pet</span></h2>
+          <div class="screens">
+            <div class="slot" style="--ar: 1"><div class="screen" data-lamp="video"><video data-inview-play src="images/necro-pet/ghost.mp4" muted loop playsinline preload="metadata" aria-label="The pet as a pixel ghost"></video></div></div>
           </div>
-          <div class="station-text">
-            <h2 id="t-necropet">Necro-Pet</h2>
+          <div class="project-text">
             <p>A desktop pet that eats your commits. Stop coding and it dies, then haunts you.</p>
             <p class="links">
-              <a href="#detail/necro-pet" data-detail-open="necro-pet" aria-label="Necro-Pet case study">Case study</a>
-              <a href="https://github.com/ManishModak/necro-pet" target="_blank" rel="noopener">Source</a>
+            <a href="#detail/necro-pet" data-detail-open="necro-pet" aria-label="Necro-Pet case study">Case study</a>
+            <a href="https://github.com/ManishModak/necro-pet" target="_blank" rel="noopener">Source</a>
             </p>
           </div>
         </section>
       </div>
 
       <section class="about" id="about">
-        <div class="about-medals" data-shoal="medals"></div>
+        <div class="medals" data-relief="medals" data-tint="1.35 0.72 0.36"></div>
         <div class="about-lead">
           <h2>I learn by building</h2>
           <p>Mostly in Flutter. Also TypeScript, Next.js, Node.js, Python, C++ and LLM tool calling. Three <a href="https://www.kaggle.com/manishmodak/competitions" target="_blank" rel="noopener">Kaggle bronze medals</a> on the side.</p>
@@ -188,8 +160,7 @@
       </section>
 
       <section class="contact" id="contact">
-        <div class="contact-fish" data-shoal="fish"></div>
-        <h2>Got room for one more?</h2>
+        <h2 class="word" data-relief="text"><span>Hiring for</span><span>mobile</span><span>or AI work?</span></h2>
         <p class="contact-email">
           <a href="mailto:modakm.dev@gmail.com">modakm.dev@gmail.com</a>
           <button type="button" data-copy="modakm.dev@gmail.com">Copy</button>
@@ -203,6 +174,12 @@
         </p>
       </section>
     </main>
+
+    <!-- The phone in your hand. It docks in #dock, and js/room.js moves it. -->
+    <div id="hand" data-lamp="hand" data-reel="on" aria-hidden="true">
+      <video data-film src="images/ourora/film-loop.mp4" muted loop playsinline preload="auto" tabindex="-1"></video>
+      <video data-montage src="images/reel.mp4" muted loop playsinline preload="auto" tabindex="-1"></video>
+    </div>
   </div>
 
   <!-- Full-screen case study, opened by #detail/<project id> -->
@@ -215,7 +192,6 @@
 
   <script src="js/project-details.js"></script>
   <script src="js/main.js"></script>
-  <script src="js/shoal.js"></script>
-  <script type="module" src="js/sea.js"></script>
+  <script src="js/room.js"></script>
 </body>
 </html>

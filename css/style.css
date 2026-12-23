@@ -1,19 +1,18 @@
 /* ============================================
-   The page is a dive: cobalt at the surface, ink at the seabed. main.js moves --water
-   with the scroll. Text sits straight on the water; only footage has a frame, and
-   that frame is made of fish (js/shoal.js). Case studies are in detail.css.
+   A black room. The big words stand off the wall and are lit by the screens on it
+   (js/room.js draws both on #room). Everything else is plain white text.
+   Case studies are in detail.css.
    ============================================ */
 
 :root {
-  --water: #1747dd;
-  --deep: #06123f;
-  --ink: #ffffff;
-  --ink-soft: rgba(255, 255, 255, 0.8);
-  --line: rgba(255, 255, 255, 0.28);
-  --koi: #ff7a1a;
-  --font: 'Mona Sans', system-ui, sans-serif;
+  --ground: #000;
+  --ink: #f4f1ec;
+  --ink-soft: rgba(244, 241, 236, 0.66);
+  --line: rgba(244, 241, 236, 0.16);
+  --display: 'Onest', system-ui, sans-serif;
+  --text: 'Onest', system-ui, sans-serif;
   --gutter: clamp(20px, 4vw, 64px);
-  --radius: 26px;
+  --radius: 22px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -26,13 +25,13 @@
 }
 
 html {
-  background: var(--water);
+  background: var(--ground);
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
 }
 
 body {
-  font-family: var(--font);
+  font-family: var(--text);
   font-size: 1.125rem;
   line-height: 1.5;
   color: var(--ink);
@@ -42,15 +41,8 @@ body {
 
 h1,
 h2 {
-  font-stretch: 125%;
-  font-weight: 800;
+  font-weight: 400;
   line-height: 1;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-
-h2 {
-  font-size: clamp(2.3rem, 4.3vw, 4.2rem);
 }
 
 p {
@@ -61,13 +53,13 @@ a {
   color: inherit;
   text-decoration-line: underline;
   text-decoration-thickness: 1.5px;
-  text-decoration-color: rgba(255, 255, 255, 0.45);
-  text-underline-offset: 0.24em;
+  text-decoration-color: rgba(244, 241, 236, 0.35);
+  text-underline-offset: 0.26em;
   transition: text-decoration-color 0.2s;
 }
 
 a:hover {
-  text-decoration-color: var(--koi);
+  text-decoration-color: var(--ink);
 }
 
 button {
@@ -79,9 +71,9 @@ button {
 }
 
 :focus-visible {
-  outline: 3px solid var(--koi);
-  outline-offset: 5px;
-  border-radius: 4px;
+  outline: 2px solid var(--ink);
+  outline-offset: 6px;
+  border-radius: 3px;
 }
 
 img,
@@ -90,21 +82,12 @@ video {
   max-width: 100%;
 }
 
-.water {
+#room {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
-}
-
-#sea-canvas {
-  opacity: 0;
-  transition: opacity 1.2s;
-}
-
-#sea-canvas.ready {
-  opacity: 1;
 }
 
 .content-wrapper {
@@ -118,6 +101,23 @@ video {
   font-weight: 600;
 }
 
+/* The words in the wall. The text stays for readers, search and selection. */
+.word {
+  font-family: var(--display);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.word span {
+  display: block;
+  width: max-content;
+}
+
+.has-room .word {
+  color: transparent;
+}
+
 /* ---------- Nav ---------- */
 .nav {
   position: absolute;
@@ -126,6 +126,7 @@ video {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 20px;
   padding: 24px var(--gutter);
   font-size: 1rem;
   font-weight: 600;
@@ -136,17 +137,12 @@ video {
   gap: clamp(16px, 2.4vw, 34px);
 }
 
-.nav nav a {
+.nav a {
   text-decoration-color: transparent;
 }
 
-.nav nav a:hover {
-  text-decoration-color: var(--koi);
-}
-
-.nav-home svg {
-  display: block;
-  width: 44px;
+.nav a:hover {
+  text-decoration-color: var(--ink);
 }
 
 /* ---------- Hero ---------- */
@@ -162,26 +158,17 @@ video {
 
 .hero-name {
   margin: auto 0;
-  font-size: min(23vw, 36vh);
-  line-height: 0.9;
-  letter-spacing: -0.03em;
-}
-
-.hero-name span {
-  display: block;
-  width: max-content;
+  font-size: min(calc((100vw - 2 * var(--gutter)) / var(--em, 3.45)), 40vh);
+  line-height: 0.92;
 }
 
 .hero-name span + span {
   margin-left: auto;
 }
 
-/* The fish are the letters; the text stays for readers, search and selection. */
-.has-shoal .hero-name {
-  color: transparent;
-}
-
 .hero-foot {
+  position: relative;
+  z-index: 3;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -191,75 +178,123 @@ video {
   line-height: 1.35;
 }
 
-/* ---------- Projects ---------- */
-.station {
-  min-height: 100vh;
-  min-height: 100svh;
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
-  align-items: center;
-  gap: clamp(48px, 8vw, 130px);
-  padding: 90px var(--gutter);
-}
-
-.station--flip {
-  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
-}
-
-.station--flip .stage {
-  order: 2;
-}
-
-.station-text {
-  display: grid;
-  gap: 22px;
-  font-size: clamp(1.15rem, 1.5vw, 1.35rem);
-}
-
-.station-text p:not(.links) {
-  max-width: 25em;
-}
-
-/* The shoal takes a shape here, then opens (.is-open) onto the footage. */
-.stage {
-  display: grid;
-  place-items: center;
-  min-height: min(66vh, 600px);
-}
-
-.stage-media {
-  width: min(100%, calc(min(66vh, 600px) * (var(--ar, 1.6))));
-  aspect-ratio: var(--ar);
-  border-radius: var(--radius);
+/* ---------- The phone in your hand ---------- */
+#hand {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2;
   overflow: hidden;
+  border-radius: var(--radius);
+  background: #000;
+  pointer-events: none;
+  will-change: transform;
 }
 
-.stage-media video,
-.stage-media img {
+#hand video {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.has-shoal .stage:not(.is-open) .stage-media {
-  opacity: 0;
-  transform: scale(0.94);
-  pointer-events: none;
+#hand [data-montage] {
+  transition: opacity 0.3s;
 }
 
-.stage.is-open .stage-media {
-  transition: opacity 0.7s 0.15s, transform 0.9s 0.1s var(--ease);
+.no-room #hand {
+  position: absolute;
+  display: none;
 }
 
-/* MobileSpec: the same words written at the two measured speeds. */
+/* ---------- Projects ---------- */
+.project {
+  min-height: 116vh;
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-rows: auto 1fr;
+  align-content: center;
+  align-items: start;
+  column-gap: clamp(40px, 6vw, 100px);
+  padding: 6vh var(--gutter);
+}
+
+.project .word {
+  grid-column: 1 / -1;
+  font-size: min(calc((100vw - 2 * var(--gutter)) / var(--em)), 25vh);
+  line-height: 1.16;
+}
+
+.project--flip .word span {
+  margin-left: auto;
+}
+
+.screens {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  margin-top: 14px;
+}
+
+.project--flip .screens {
+  order: 2;
+}
+
+.project--flip {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+}
+
+.slot {
+  width: min(100%, calc(58vh * (var(--ar))));
+  aspect-ratio: var(--ar);
+}
+
+.screen {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #000;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.screen:active {
+  cursor: grabbing;
+}
+
+.screen video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.project-text {
+  position: relative;
+  z-index: 3;
+  align-self: center;
+  display: grid;
+  gap: 24px;
+  max-width: 27em;
+  font-size: clamp(1.2rem, 1.6vw, 1.45rem);
+  line-height: 1.42;
+}
+
+/* MobileSpec: two lit pages, brighter as their answers grow. */
 .race {
-  width: min(100%, 800px);
-  aspect-ratio: auto;
+  width: min(100%, 760px);
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 24px 36px;
-  padding: clamp(22px, 2.6vw, 38px);
-  background: var(--deep);
+  gap: 22px clamp(16px, 2.4vw, 34px);
+}
+
+.race-lane {
+  padding: clamp(16px, 1.8vw, 26px);
+  border-radius: var(--radius);
+  background: #f6efe2;
+  color: #000;
+  filter: brightness(calc(0.62 + 0.38 * var(--progress, 0)));
 }
 
 .race h3 {
@@ -271,14 +306,12 @@ video {
 .race h3 span {
   display: block;
   font-weight: 400;
-  color: var(--ink-soft);
 }
 
 .race-lane p {
-  position: relative;
-  margin-top: 16px;
-  font-size: 1.05rem;
-  line-height: 1.5;
+  margin-top: 14px;
+  font-size: 1.08rem;
+  line-height: 1.45;
   text-wrap: wrap;
 }
 
@@ -288,34 +321,42 @@ video {
 
 .race-again {
   grid-column: 1 / -1;
-  justify-self: start;
+  justify-self: center;
   font-weight: 600;
   text-decoration: underline;
-  text-decoration-color: rgba(255, 255, 255, 0.45);
-  text-underline-offset: 0.24em;
+  text-decoration-color: rgba(244, 241, 236, 0.35);
+  text-underline-offset: 0.26em;
 }
 
 .race-again:hover {
-  text-decoration-color: var(--koi);
+  text-decoration-color: var(--ink);
 }
 
 /* ---------- About ---------- */
 .about {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  gap: 56px clamp(48px, 8vw, 130px);
+  grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+  gap: 56px clamp(40px, 6vw, 100px);
   align-items: center;
-  padding: 140px var(--gutter);
+  padding: 18vh var(--gutter);
 }
 
-.about-medals {
-  height: min(44vh, 380px);
+.medals {
+  height: min(50vh, 440px);
 }
 
 .about-lead {
   display: grid;
   gap: 22px;
-  font-size: clamp(1.15rem, 1.5vw, 1.35rem);
+  font-size: clamp(1.2rem, 1.6vw, 1.45rem);
+  line-height: 1.42;
+}
+
+.about-lead h2 {
+  font-family: var(--display);
+  font-size: clamp(2.2rem, 4vw, 3.8rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
 
 .about-lead p {
@@ -330,7 +371,7 @@ video {
 
 .roles li {
   display: grid;
-  grid-template-columns: 5fr 6fr 3fr;
+  grid-template-columns: 6fr 6fr 3fr;
   gap: 4px clamp(20px, 3vw, 40px);
   padding: 20px 0;
   border-top: 1px solid var(--line);
@@ -339,11 +380,6 @@ video {
 
 .roles span {
   color: var(--ink-soft);
-  font-variant-numeric: tabular-nums;
-}
-
-.roles strong {
-  font-weight: 700;
 }
 
 .roles em {
@@ -371,76 +407,67 @@ video {
   min-height: 100svh;
   display: flex;
   flex-direction: column;
-  align-items: center;
   justify-content: center;
-  gap: 26px;
-  padding: 60px var(--gutter) 90px;
-  text-align: center;
+  gap: 30px;
+  padding: 60px var(--gutter);
 }
 
-.contact-fish {
-  width: min(100%, 860px);
-  height: min(48vh, 420px);
+.contact .word {
+  font-size: min(calc((100vw - 2 * var(--gutter)) / var(--em, 5.45)), 24vh);
+  line-height: 1;
 }
 
-.contact h2 {
-  font-size: clamp(2.3rem, 5.4vw, 5rem);
+.contact-email,
+.contact .links {
+  position: relative;
+  z-index: 3;
 }
 
 .contact-email {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   align-items: center;
-  gap: 10px 20px;
-  font-size: clamp(1.25rem, 2.2vw, 1.8rem);
+  gap: 10px 22px;
+  margin-top: 14px;
+  font-size: clamp(1.4rem, 3vw, 2.4rem);
 }
 
 .contact-email button {
   min-width: 5.6em;
   padding: 0.5em 1.1em;
   border-radius: 99px;
-  background: var(--koi);
-  color: #14060a;
+  background: var(--ink);
+  color: #000;
   font-size: 1rem;
   font-weight: 700;
 }
 
-.contact .links {
-  justify-content: center;
-}
-
 /* ---------- Small screens ---------- */
 @media (max-width: 860px) {
-  .station,
-  .station--flip {
+  .project,
+  .project--flip {
+    min-height: 100vh;
     grid-template-columns: minmax(0, 1fr);
-    align-content: center;
-    gap: 52px;
-    padding: 70px var(--gutter);
+    grid-template-rows: none;
+    row-gap: 26px;
+    padding: 9vh var(--gutter);
   }
 
-  .station--flip .stage {
+  .project--flip .screens {
     order: 0;
   }
 
-  .stage {
-    min-height: 46vh;
+  .screens {
+    margin-top: 0;
   }
 
-  .stage-media {
-    --radius: 18px;
-    width: min(100% - 24px, calc(50vh * (var(--ar, 1.6))));
-  }
-
-  .race {
-    gap: 18px 20px;
-    padding: 20px;
+  .slot {
+    width: min(100%, calc(52vh * (var(--ar))));
   }
 
   .race h3,
   .race-lane p {
-    font-size: 0.9rem;
+    font-size: 0.92rem;
   }
 
   .about {
@@ -448,8 +475,8 @@ video {
     padding: 90px var(--gutter);
   }
 
-  .about-medals {
-    height: 230px;
+  .medals {
+    height: 210px;
   }
 
   .roles {
@@ -460,13 +487,13 @@ video {
     grid-template-columns: 1fr;
     padding: 16px 0;
   }
-
-  .contact-fish {
-    height: 230px;
-  }
 }
 
 @media (max-width: 600px) {
+  :root {
+    --radius: 16px;
+  }
+
   .nav {
     padding-block: 18px;
   }
@@ -480,14 +507,24 @@ video {
   }
 }
 
+@media (max-width: 360px) {
+  .nav {
+    font-size: 0.9rem;
+  }
+
+  .nav nav {
+    gap: 12px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
+}
 
-  .has-shoal .stage:not(.is-open) .stage-media {
-    opacity: 1;
-    transform: none;
-    pointer-events: auto;
-  }
+.no-room #dock video {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius);
 }
