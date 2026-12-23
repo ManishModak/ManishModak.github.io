@@ -75,7 +75,9 @@ a {
   transition: text-decoration-color 0.2s, color 0.2s;
 }
 
-a:hover {
+a:hover,
+.hold:has(.facade[data-detail-open]:hover) [data-detail-open]:any-link,
+.about-lead:has(.medals:hover) a {
   color: var(--lamp);
   text-decoration-color: currentColor;
 }
@@ -86,6 +88,16 @@ button {
   background: none;
   border: 0;
   cursor: pointer;
+}
+
+a:active,
+button:active {
+  opacity: 0.65;
+}
+
+/* Sections take the focus after a jump within the page; they are not controls. */
+section:focus {
+  outline: none;
 }
 
 :focus-visible {
@@ -121,8 +133,13 @@ video {
 .links {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4em 1.5em;
+  gap: 0 1.5em;
+  margin-block: -0.3em;
   font-weight: 600;
+}
+
+.links a {
+  padding-block: 0.3em;
 }
 
 /* ---------- Nav ---------- */
@@ -158,7 +175,8 @@ video {
   pointer-events: auto;
 }
 
-.nav a {
+.nav nav a {
+  padding-block: 10px;
   text-decoration-color: transparent;
 }
 
@@ -184,9 +202,10 @@ video {
 }
 
 .hero-name {
+  --stretch: 1;     /* how much taller than the typeface; city.js reads it */
   font-size: min(22.4vw, 30vh);
   font-weight: 900;
-  line-height: 0.86;
+  line-height: calc(0.86 * var(--stretch));
   letter-spacing: 0.005em;
   text-align: center;
   text-transform: uppercase;
@@ -196,6 +215,14 @@ video {
   display: block;
   width: max-content;
   margin-inline: auto;
+  transform: scaleY(var(--stretch));
+}
+
+/* A phone has height to spare: taller towers, taller letters. */
+@media (max-aspect-ratio: 4 / 5) {
+  .has-city .hero-name {
+    --stretch: 1.6;
+  }
 }
 
 .waking .hero-name {
@@ -387,12 +414,14 @@ video {
 
 /* ---------- About ---------- */
 .about {
+  --gap: clamp(56px, 9vh, 100px);
   display: grid;
-  gap: clamp(56px, 9vh, 100px);
+  gap: var(--gap);
   padding: 22vh var(--gutter) 26vh;
 }
 
 .about-lead {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   align-items: end;
@@ -402,6 +431,52 @@ video {
 
 .about-lead p {
   max-width: 30em;
+  text-wrap: balance;
+}
+
+/* One silver and three bronze street lamps, standing on the line under them. */
+.medals {
+  grid-column: 2;
+  display: flex;
+  align-items: flex-end;
+  gap: 34px;
+  height: 96px;
+  margin-bottom: calc(-1 * var(--gap));
+  padding-left: 12px;
+  justify-self: start;
+  cursor: pointer;
+}
+
+.medals i {
+  --metal: #e2844a;
+  position: relative;
+  width: 1px;
+  height: 46px;
+  background: linear-gradient(var(--metal), #3a2c20 60%);
+}
+
+.medals i:first-child {
+  --metal: #dfe8f4;
+  height: 64px;
+}
+
+.medals i::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 84px;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background:
+    radial-gradient(circle, #fff 1px, var(--metal) 2.5px, transparent 4px),
+    radial-gradient(closest-side, var(--metal), transparent);
+  mask: radial-gradient(circle, #000 4px, rgba(0, 0, 0, 0.3) 5px, rgba(0, 0, 0, 0.1) 14px, transparent 42px);
+  transition: scale 0.4s var(--ease);
+}
+
+.about-lead:has(.medals:hover, [data-detail-open]:hover, [data-detail-open]:focus-visible) .medals i::before {
+  scale: 1.45;
 }
 
 .roles {
@@ -570,12 +645,12 @@ video {
   }
 
   .race .facade {
-    --tall: 29vh;
+    --tall: 26vh;
   }
 
   .race h3,
   .race-lane p {
-    font-size: 0.875rem;
+    font-size: clamp(0.875rem, 2.2vw, 1.05rem);
     line-height: 1.4;
   }
 
@@ -587,6 +662,10 @@ video {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .medals {
+    grid-column: 1;
+  }
+
   .roles li {
     grid-template-columns: 1fr;
     padding: 16px 0;
@@ -596,16 +675,30 @@ video {
     grid-template-columns: minmax(0, 1fr);
     align-content: center;
   }
+
+  .contact .links {
+    display: grid;
+    grid-template-columns: repeat(3, max-content);
+  }
 }
 
 @media (max-width: 860px) and (max-height: 700px) {
+  .race {
+    row-gap: 8px;
+  }
+
   .race .facade {
-    --tall: 24vh;
+    --tall: 15vh;
   }
 
   .race h3,
   .race-lane p {
-    font-size: 0.8rem;
+    font-size: 0.75rem;
+    line-height: 1.35;
+  }
+
+  .race-lane p {
+    margin-top: 4px;
   }
 
   .station .hold,
@@ -637,6 +730,10 @@ video {
 @media (max-width: 360px) {
   .nav {
     font-size: 0.875rem;
+  }
+
+  .links {
+    column-gap: 0.8em;
   }
 }
 

@@ -9,7 +9,7 @@
  *
  * The page works without any of this: see html.has-city in css/style.css.
  */
-import * as THREE from 'three';
+import { openGL, toolkit } from './gl.js';
 import { TOWERS, COMMITS, LAMPS, NAME_AT, buildings, letterBlock, towerWindows, window3d, random } from './plan.js';
 import * as shaders from './shaders.js';
 
@@ -24,45 +24,39 @@ const mix = (a, b, t) => a + (b - a) * t;
 
 /* ---------- Scene ---------- */
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-renderer.autoClear = false;
-renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+const gl = openGL(canvas);
+if (!gl) throw new Error('no WebGL 2');
+const kit = toolkit(gl);
+const paint = {
+  facade: kit.program({ vertex: shaders.facade.vertex, fragment: shaders.facade.fragment(LAMPS.length) }),
+  street: kit.program({ vertex: shaders.street.vertex, fragment: shaders.street.fragment(LAMPS.length) }),
+  sky: kit.program(shaders.sky), windows: kit.program(shaders.windows), screen: kit.program(shaders.screen),
+  points: kit.program(shaders.points), blur: kit.program(shaders.blur), develop: kit.program(shaders.develop)
+};
 
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(34, 1, 0.2, 2000);
-
+// What the shaders read, by the names they use.
+const QUIET = 5;     // places kept dark for words; the last is always the nav
 const shared = {
-  uEye: { value: camera.position }, uMirror: { value: 1 }, uFogStart: { value: 100 }, uFog: { value: 0.011 }, uTime: { value: 0 }, uLamps: { value: 1 },
-  uQuiet: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(9, 9, 0, 0)) }
+  uCamera: new Float32Array(16), uLens: new Float32Array(16), uEye: [0, 0, 0], uMirror: 1, uFogStart: 100, uFog: 0.011,
+  uTime: 0, uLamps: 1, uQuiet: new Float32Array(QUIET * 4), uLampAt: new Float32Array(LAMPS.flat()),
+  uReflection: null, uStreaks: null, uPixels: [1, 1]
 };
 const film = {
-  uFilm: { value: null }, uFilmFit: { value: new THREE.Vector4(1, 1, 0, 0) }, uFilmOn: { value: 0 }, uTower: { value: -9 },
-  uFilmMix: { value: 0 }, uResolve: { value: 0 }, uGain: { value: 1 }, uFocus: { value: 0 }, uSettled: { value: 0 }, uShow: { value: 0 }, uLastAt: { value: new THREE.Vector3() }
+  uFilm: kit.texture(), uFilmFit: [1, 1, 0, 0], uFilmOn: 0, uFilmMix: 0, uTower: -9,
+  uResolve: 0, uFocus: 0, uSettled: 0, uShow: 0, uLastAt: [0, 0, 0], uScreenAt: [0, 0, 0, 0], uScreenSize: [1, 1]
 };
-const lampSpots = { uLampAt: { value: LAMPS.map(([x, z]) => new THREE.Vector2(x, z)) } };
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
 
-function material({ vertex, fragment }, uniforms, extra) {
-  const source = typeof fragment === 'function' ? fragment(LAMPS.length) : fragment;
-  return new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: source, uniforms, side: THREE.DoubleSide, ...extra });
-}
-function add(geometry, mat, order) {
-  const mesh = new THREE.Mesh(geometry, mat);
-  mesh.frustumCulled = false;
-  mesh.renderOrder = order;
-  scene.add(mesh);
-  return mesh;
-}
-function instanced(base, count, attributes) {
-  const geometry = new THREE.InstancedBufferGeometry();
-  geometry.index = base.index;
-  Object.assign(geometry.attributes, base.attributes);
-  geometry.instanceCount = count;
-  Object.entries(attributes).forEach(([name, [data, size]]) => {
-    geometry.setAttribute(name, new THREE.InstancedBufferAttribute(data instanceof Float32Array ? data : new Float32Array(data), size));
-  });
-  return geometry;
-}
-const quad = new THREE.PlaneGeometry(1, 1);
+const QUAD = new Float32Array([-0.5, -0.5, 0.5, -0.5, 0.5, 0.5, -0.5, -0.5, 0.5, 0.5, -0.5, 0.5]);
+// A unit box, each face wound to be seen from outside.
+const boxCorners = [], boxNormals = [];
+[[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].forEach((n) => {
+  const u = n[1] ? [n[1], 0, 0] : [n[2], 0, -n[0]], v = n[1] ? [0, 0, -1] : [0, 1, 0];
+  for (let i = 0; i < 12; i += 2) {
+    boxCorners.push(...n.map((_, k) => n[k] / 2 + u[k] * QUAD[i] + v[k] * QUAD[i + 1]));
+    boxNormals.push(...n);
+  }
+});
 
 const blocks = buildings();
 // Lamp posts and the rooftop clutter are boxes without windows.
@@ -80,45 +74,34 @@ const clutter = [];
   });
 }
 const LETTERS = 11;   // buildings that carry the name, placed by writeName()
-const boxes = (list) => ({
-  aPlace: [list.flatMap((b) => [b.x, b.z, b.yaw, b.seed]), 4],
-  aSize: [list.flatMap((b) => [b.w, b.h, b.d]), 3],
-  aGrid: [list.flatMap((b) => [b.cell[0], b.cell[1], b.cols, b.rows]), 4],
-  aGlass: [list.flatMap((b) => [b.base, b.win[0], b.win[1]]), 3]
-});
+const boxes = (list) => [
+  [(b) => [b.x, b.z, b.yaw, b.seed], 4], [(b) => [b.w, b.h, b.d], 3],
+  [(b) => [b.cell[0], b.cell[1], b.cols, b.rows], 4], [(b) => [b.base, b.win[0], b.win[1]], 3]
+].map(([row, size]) => [new Float32Array(list.flatMap(row)), size, 1]);
 const plain = { cell: [1, 1], cols: 0, rows: 0, base: 0, win: [0, 0], seed: 0.5 };
 const solid = [...Array.from({ length: LETTERS }, () => ({ ...plain, x: 0, z: 0, yaw: 0, w: 0, h: 0, d: 0 })), ...blocks, ...clutter.map((c) => ({ ...plain, ...c }))];
-const boxGeometry = instanced(new THREE.BoxGeometry(1, 1, 1), solid.length, boxes(solid));
-add(boxGeometry, material(shaders.facade, { ...shared, ...lampSpots }), 1);
-add(new THREE.SphereGeometry(1, 24, 16), material(shaders.sky, shared, { depthWrite: false }), 0);
-
-const reflection = { uReflection: { value: null }, uStreaks: { value: null }, uPixels: { value: new THREE.Vector2() } };
-const ground = new THREE.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2);
-const street = add(ground, material(shaders.street, { ...shared, ...lampSpots, ...reflection }), 2);
+const boxShape = kit.shape([[new Float32Array(boxCorners), 3], [new Float32Array(boxNormals), 3], ...boxes(solid)], 36, solid.length);
+const quad = kit.shape([[QUAD, 2]], 6, 1);     // the street, the sky, a tower's screen and every full-screen pass
 
 /* ---------- Lights ---------- */
 
 const rnd = random(5);
 const threshold = Array.from({ length: COMMITS }, () => rnd());   // when light i leaves the name for its tower
-const windowMaterial = material(shaders.windows, { ...shared, ...film });
 
 // Two sets of the same lights. level is how lit each one is; dark(From|Until) is a switch being thrown.
-function lightSet(count) {
+function lightSet() {
   const data = {
-    place: new Float32Array(count * 4), size: new Float32Array(count * 4), uv: new Float32Array(count * 4),
-    seed: new Float32Array(count * 4), light: new Float32Array(count * 2)
+    place: new Float32Array(COMMITS * 4), size: new Float32Array(COMMITS * 4), uv: new Float32Array(COMMITS * 4),
+    seed: new Float32Array(COMMITS * 4), light: new Float32Array(COMMITS * 2)
   };
-  const geometry = instanced(quad, count, {
-    aPlace: [data.place, 4], aSize: [data.size, 4], aUv: [data.uv, 4], aSeed: [data.seed, 4], aLight: [data.light, 2]
-  });
-  geometry.attributes.aLight.setUsage(THREE.DynamicDrawUsage);
-  add(geometry, windowMaterial, 3);
+  const shape = kit.shape([[QUAD, 2], [data.place, 4, 1], [data.size, 4, 1], [data.uv, 4, 1], [data.seed, 4, 1], [data.light, 2, 1]], 6, COMMITS);
   const set = {
-    count, geometry, data, list: [], onAt: new Float64Array(count).fill(-9), lit: new Uint8Array(count),
-    darkFrom: new Float64Array(count), darkUntil: new Float64Array(count), busy: true
+    data, shape, list: [], onAt: new Float64Array(COMMITS).fill(-9), lit: new Uint8Array(COMMITS),
+    darkFrom: new Float64Array(COMMITS), darkUntil: new Float64Array(COMMITS)
   };
   set.fill = (list) => {
     set.list = list;
+    data.size.fill(0);
     list.forEach((w, i) => {
       data.place.set([w.x, w.y, w.z, w.yaw], i * 4);
       data.size.set([w.w, w.h, w.cell[0], w.cell[1]], i * 4);
@@ -126,20 +109,20 @@ function lightSet(count) {
       data.seed.set(w.seed, i * 4);
       data.light[i * 2 + 1] = w.tower;
     });
-    Object.values(geometry.attributes).forEach((a) => { a.needsUpdate = true; });
+    Object.values(data).forEach((array, i) => shape.update(i + 1, array));
   };
   return set;
 }
-const nameLights = lightSet(COMMITS), towerLights = lightSet(COMMITS);
+const nameLights = lightSet(), towerLights = lightSet();
 {
   const list = towerWindows();
-  towerLights.fill(list);
   // The last one on: a warm room, some way up the tallest tower.
   const last = list.findIndex((w) => w.tower === 0 && w.col === 19 && w.row === 21);
   towerLights.last = last;
   const home = list[last];
-  towerLights.data.seed[last * 4] = 0.2;
-  film.uLastAt.value.set(home.x, home.y, home.z);
+  home.seed[0] = 0.2;
+  film.uLastAt = [home.x, home.y, home.z];
+  towerLights.fill(list);
   // Lights go out from the edges of the city towards it.
   towerLights.out = list.map((w, i) => (i === last ? 9 : clamp(
     0.62 * (1 - Math.min(1, Math.hypot(w.x - home.x, (w.y - home.y) * 1.2) / 70)) + 0.36 * w.seed[3])));
@@ -148,7 +131,7 @@ const nameLights = lightSet(COMMITS), towerLights = lightSet(COMMITS);
 function flip(set, now, wantLit, dt) {
   const { light, seed } = set.data;
   let moving = false;
-  for (let i = 0; i < set.count; i++) {
+  for (let i = 0; i < set.list.length; i++) {
     const lit = wantLit(i) && !(now >= set.darkFrom[i] && now < set.darkUntil[i]) ? 1 : 0;
     if (lit && !set.lit[i]) set.onAt[i] = now;
     set.lit[i] = lit;
@@ -157,7 +140,7 @@ function flip(set, now, wantLit, dt) {
     const kind = seed[i * 4], since = now - set.onAt[i];
     const tube = kind > 0.86 && kind < 0.965;
     // Office tubes stutter before they catch; bulbs warm up and fade.
-    if (lit && tube && since < 0.55) {
+    if (lit && tube && !still && since < 0.55) {
       target = Math.sin(since * 61 + seed[i * 4 + 1] * 40) > 0.25 ? 0.9 : 0.04;
       moving = true;
     }
@@ -168,7 +151,7 @@ function flip(set, now, wantLit, dt) {
     light[i * 2] = Math.abs(next - target) < 0.004 ? target : next;
     moving = true;
   }
-  if (moving) set.geometry.attributes.aLight.needsUpdate = true;
+  if (moving) set.shape.update(5, light);
   return moving;
 }
 
@@ -177,116 +160,151 @@ function flip(set, now, wantLit, dt) {
 const footage = TOWERS.map((tower) => {
   const video = document.querySelector(`[data-tower="${tower.id}"] video`);
   if (!video) return null;
-  const texture = new THREE.VideoTexture(video);
-  texture.colorSpace = THREE.NoColorSpace;
-  texture.generateMipmaps = false;
-  texture.minFilter = texture.magFilter = THREE.LinearFilter;
-  return {
-    video, texture,
+  // data-hold: rest on the last frame this many seconds before starting over.
+  const hold = Number(video.dataset.hold) || 0;
+  let endedAt = 0;
+  if (hold) {
+    video.loop = false;
+    video.addEventListener('ended', () => { endedAt = clock; });
+  }
+  const clip = {
+    video, fresh: true, asked: false,
     play() {
-      video.preload = 'auto';
-      if (video.paused) video.play().catch(() => {});
+      if (!video.paused || clip.asked || (video.ended && clock - endedAt < hold)) return;
+      clip.asked = true;       // a phone saving power says no: ask again after the next touch, not every frame
+      video.play().then(() => { clip.asked = false; }, () => {});
     },
-    // Crop to the facade's shape, like object-fit: cover.
-    fit(out) {
+    pause() {
+      if (!video.paused) video.pause();
+      clip.asked = false;
+    },
+    /** Hands the frame on show to the shaders; false if they already have it. */
+    develop() {
+      if (!clip.fresh && film.of === clip) return false;
+      clip.fresh = !video.requestVideoFrameCallback;
+      film.of = clip;
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, film.uFilm);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+      // Crop to the facade's shape, like object-fit: cover.
       const shape = video.videoWidth / video.videoHeight || tower.aspect;
       const sx = Math.min(1, tower.aspect / shape), sy = Math.min(1, shape / tower.aspect);
-      out.set(sx, sy, (1 - sx) / 2, (1 - sy) / 2);
+      film.uFilmFit = [sx, sy, (1 - sx) / 2, (1 - sy) / 2];
+      return true;
     }
   };
+  if (video.requestVideoFrameCallback) {
+    video.requestVideoFrameCallback(function next() {
+      clip.fresh = true;
+      video.requestVideoFrameCallback(next);
+    });
+  }
+  return clip;
 });
-
-const screens = TOWERS.map((tower, i) => {
-  if (!footage[i]) return null;
-  const mesh = add(quad, material(shaders.screen, { ...shared, ...film }, { transparent: true, depthWrite: false }), 4);
-  mesh.position.set(tower.centre[0] + tower.normal[0] * 0.06, tower.centre[1], tower.centre[2] + tower.normal[2] * 0.06);
-  mesh.rotation.y = tower.yaw;
-  mesh.scale.set(tower.width, tower.height, 1);
-  mesh.visible = false;
-  return mesh;
-});
+const pauseFootage = (except) => footage.forEach((clip) => { if (clip && clip !== except) clip.pause(); });
 
 // Street lamps, then the red beacons on the tallest roofs. Neither is a window.
 const beacons = [TOWERS[0], ...blocks.filter((b) => b.z < -50 && b.h > 58).filter((_, i) => i % 3 === 0)];
 const ROOFS = [0, 3, 5];     // letters with a beacon on top
 const points = [...LAMPS.map(([x, z]) => [x, 2.72, z, 0]), ...ROOFS.map(() => [0, -50, 0, 1]),
   ...beacons.map((b) => [b.x, (b.top || b.h) + 0.9, b.z - 2, 1])];
-const pointGeometry = instanced(quad, points.length, { aAt: [points.flat(), 4] });
-add(pointGeometry, material(shaders.lamp, shared, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), 5);
+const pointAt = new Float32Array(points.flat());
+const pointShape = kit.shape([[QUAD, 2], [pointAt, 4, 1]], 6, points.length);
 
 /* ---------- Darkroom: reflection, glow and grain ---------- */
 
-const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-const paper = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
-paper.frustumCulled = false;
-const blurPass = material(shaders.blur, { uFrom: { value: null }, uStep: { value: new THREE.Vector2() } }, { depthTest: false, depthWrite: false });
-const developPass = material(shaders.develop, {
-  uScene: { value: null }, uNear: { value: null }, uWide: { value: null }, uGlow: { value: 1 }, uGrain: { value: 0 }
-}, { depthTest: false, depthWrite: false });
 let targets = null;
 
-function target(w, h, options) {
-  return new THREE.WebGLRenderTarget(Math.max(2, Math.round(w)), Math.max(2, Math.round(h)), {
-    type: THREE.HalfFloatType, depthBuffer: false, ...options
-  });
+function pass(program, to, uniforms) {
+  if (to) to.bind();
+  else {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+  kit.use(program, uniforms);
+  quad.draw();
 }
-function pass(mat, to) {
-  paper.material = mat;
-  renderer.setRenderTarget(to);
-  renderer.render(paper, flat);
-}
-function blurOnce(from, to, x, y) {
-  blurPass.uniforms.uFrom.value = from.texture;
-  blurPass.uniforms.uStep.value.set(x / to.width, y / to.height);
-  pass(blurPass, to);
+function blur(from, to, x, y) {
+  pass(paint.blur, to, { uFrom: from.texture, uStep: [x / to.width, y / to.height] });
 }
 function blurInto(from, a, b) {
-  blurOnce(from, a, 1, 0);
-  blurOnce(a, b, 0, 1);
+  blur(from, a, 1, 0);
+  blur(a, b, 0, 1);
 }
 
-let quality = 1;
-function resizeTargets(width, height) {
+let quality = 1, blank = true;     // blank: a new size empties the picture
+function resizeTargets() {
   // At most 2x, and never more pixels than a mid-range laptop can develop in a frame.
-  const budget = 2.6e6 * quality;
-  const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(budget / (width * height)));
-  renderer.setPixelRatio(ratio);
-  renderer.setSize(width, height, false);
-  const w = canvas.width, h = canvas.height;
+  const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(2.6e6 * quality / (view.w * view.h)));
+  const w = Math.floor(view.w * ratio), h = Math.floor(view.h * ratio);
+  if (targets && canvas.width === w && canvas.height === h) return;
+  canvas.width = w;
+  canvas.height = h;
+  blank = true;
   if (targets) Object.values(targets).forEach((t) => t.dispose());
+  const { target } = kit;
   targets = {
-    scene: target(w, h, { samples: 4, depthBuffer: true }),
-    mirror: target(w / 2, h / 2, { depthBuffer: true }),
+    scene: target(w, h, { samples: 4, depth: true, format: gl.RGBA16F }),
+    mirror: target(w / 2, h / 2, { depth: true }),
     streakA: target(w / 4, h / 4), streakB: target(w / 4, h / 4),
     nearA: target(w / 4, h / 4), nearB: target(w / 4, h / 4),
     wideA: target(w / 16, h / 16), wideB: target(w / 16, h / 16)
   };
-  reflection.uReflection.value = targets.mirror.texture;
-  reflection.uStreaks.value = targets.streakB.texture;
-  reflection.uPixels.value.set(w, h);
-  Object.assign(developPass.uniforms, {
-    uScene: { value: targets.scene.texture }, uNear: { value: targets.nearB.texture }, uWide: { value: targets.wideB.texture }
-  });
+  shared.uReflection = targets.mirror.texture;
+  shared.uStreaks = targets.streakB.texture;
+  shared.uPixels = [w, h];
+}
+
+function drawCity(to, mirror) {
+  shared.uMirror = mirror;
+  to.bind();
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.enable(gl.CULL_FACE);
+  gl.frontFace(mirror > 0 ? gl.CCW : gl.CW);       // a reflection turns every face inside out
+  kit.use(paint.facade, shared);
+  boxShape.draw();
+  gl.disable(gl.CULL_FACE);
+  if (mirror > 0) {
+    kit.use(paint.street, shared);
+    quad.draw();
+  }
+  kit.use(paint.sky, shared);
+  quad.draw();
+  kit.use(paint.windows, shared, film);
+  nameLights.shape.draw();
+  towerLights.shape.draw();
+  gl.enable(gl.BLEND);
+  gl.depthMask(false);
+  if (film.uShow > 0) {
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    kit.use(paint.screen, shared, film);
+    quad.draw();
+  }
+  gl.blendFunc(gl.ONE, gl.ONE);
+  kit.use(paint.points, shared);
+  pointShape.draw();
+  gl.depthMask(true);
+  gl.disable(gl.BLEND);
+  gl.disable(gl.DEPTH_TEST);
+  to.resolve();
 }
 
 function draw() {
-  shared.uMirror.value = -1;
-  street.visible = false;
-  renderer.setRenderTarget(targets.mirror);
-  renderer.clear();
-  renderer.render(scene, camera);
+  blank = false;
+  drawCity(targets.mirror, -1);
   // Wet asphalt smears lights towards the eye.
-  blurOnce(targets.mirror, targets.streakA, 0, 1.2);
-  blurOnce(targets.streakA, targets.streakB, 0, 4);
-  shared.uMirror.value = 1;
-  street.visible = true;
-  renderer.setRenderTarget(targets.scene);
-  renderer.clear();
-  renderer.render(scene, camera);
+  blur(targets.mirror, targets.streakA, 0, 1.2);
+  blur(targets.streakA, targets.streakB, 0, 4);
+  drawCity(targets.scene, 1);
   blurInto(targets.scene, targets.nearA, targets.nearB);
   blurInto(targets.nearB, targets.wideA, targets.wideB);
-  developPass.uniforms.uGrain.value = still ? 1 : (shared.uTime.value * 7.13) % 61;
-  pass(developPass, null);
+  pass(paint.develop, null, {
+    uScene: targets.scene.texture, uNear: targets.nearB.texture, uWide: targets.wideB.texture,
+    uGlow: 1 - 0.55 * film.uResolve, uGrain: still ? 1 : (shared.uTime * 7.13) % 61
+  });
 }
 
 /* ---------- Camera ---------- */
@@ -326,48 +344,69 @@ function blend(a, b, t) {
   return pose;
 }
 
+const NEAR = 0.2, FAR = 2000;
 function aim(pose) {
-  camera.position.set(pose.x, pose.y, pose.z);
-  camera.rotation.set(pose.pitch, pose.yaw, 0, 'YXZ');
-  camera.updateMatrixWorld();
-  camera.updateProjectionMatrix();
-  camera.projectionMatrix.elements[8] = -pose.sx;
-  camera.projectionMatrix.elements[9] = -pose.sy;
-  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-  shared.uFogStart.value = pose.focus;
-  shared.uFog.value = 0.011 * (1 + Math.min(pose.focus, 160) / 90);     // more air in a longer view
+  const c = Math.cos(pose.yaw), s = Math.sin(pose.yaw), cp = Math.cos(pose.pitch), sp = Math.sin(pose.pitch);
+  const rows = [[c, 0, -s], [sp * s, cp, sp * c], [cp * s, -sp, cp * c]];
+  rows.forEach((row, r) => {
+    row.forEach((v, column) => { shared.uCamera[column * 4 + r] = v; });
+    shared.uCamera[12 + r] = -(row[0] * pose.x + row[1] * pose.y + row[2] * pose.z);
+  });
+  shared.uCamera[15] = 1;
+  shared.uLens[0] = view.h / (view.tan * view.w);
+  shared.uLens[5] = 1 / view.tan;
+  shared.uLens[8] = -pose.sx;
+  shared.uLens[9] = -pose.sy;
+  shared.uLens[10] = -(FAR + NEAR) / (FAR - NEAR);
+  shared.uLens[11] = -1;
+  shared.uLens[14] = -2 * FAR * NEAR / (FAR - NEAR);
+  shared.uEye = [pose.x, pose.y, pose.z];
+  shared.uFogStart = pose.focus;
+  shared.uFog = 0.011 * (1 + Math.min(pose.focus, 160) / 90);     // more air in a longer view
 }
 
 /* ---------- The name ---------- */
 
-/** The <h1> drawn as a mask, letter by letter where the page has put it. */
+/** The <h1> drawn as a mask, letter by letter where the page has put it, in page pixels from its top left. */
 function nameMask() {
-  const paint = document.createElement('canvas');
-  paint.width = view.w;
-  paint.height = view.h;
-  const pen = paint.getContext('2d', { willReadFrequently: true });
-  const box = { left: 1e9, top: 1e9, right: 0, bottom: 0 }, letterRects = [];
-  document.querySelectorAll('.hero-name span').forEach((span, line) => {
-    const style = getComputedStyle(span), text = span.firstChild;
-    pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-    const letters = style.textTransform === 'uppercase' ? text.data.toUpperCase() : text.data;
+  const heading = document.querySelector('.hero-name'), style = getComputedStyle(heading);
+  const stretch = Number(style.getPropertyValue('--stretch')), size = parseFloat(style.fontSize);
+  const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const font = `${style.fontWeight} ${size}px ${style.fontFamily}`;
+  pen.font = font;
+  const letters = [];
+  heading.querySelectorAll('span').forEach((span, line) => {
+    const text = span.firstChild, capitals = text.data.toUpperCase();
     for (let i = 0; i < text.length; i++) {
       const range = document.createRange();
       range.setStart(text, i);
       range.setEnd(text, i + 1);
-      const r = range.getBoundingClientRect(), m = pen.measureText(letters[i]);
-      const baseline = r.top + window.scrollY + m.fontBoundingBoxAscent;
-      pen.fillText(letters[i], r.left, baseline);
-      letterRects.push({ line, x: r.left, w: r.width, y: baseline - m.actualBoundingBoxAscent, h: m.actualBoundingBoxAscent });
-      box.left = Math.min(box.left, r.left);
-      box.right = Math.max(box.right, r.right);
-      box.top = Math.min(box.top, baseline - m.actualBoundingBoxAscent);
-      box.bottom = Math.max(box.bottom, baseline + m.actualBoundingBoxDescent);
+      const r = range.getBoundingClientRect(), m = pen.measureText(capitals[i]);
+      const baseline = r.top + window.scrollY + m.fontBoundingBoxAscent * stretch;
+      letters.push({
+        line, text: capitals[i], baseline, x: r.left, w: r.width,
+        y: baseline - m.actualBoundingBoxAscent * stretch, h: m.actualBoundingBoxAscent * stretch
+      });
     }
   });
-  const alpha = pen.getImageData(0, 0, paint.width, paint.height).data;
-  const at = (x, y) => (x < 0 || y < 0 || x >= paint.width || y >= paint.height ? 0 : alpha[((y | 0) * paint.width + (x | 0)) * 4 + 3] / 255);
-  return { at, letters: letterRects, rect: { x: box.left, y: box.top, w: box.right - box.left, h: box.bottom - box.top } };
+  const x = Math.min(...letters.map((l) => l.x)), y = Math.min(...letters.map((l) => l.y));
+  const w = Math.max(...letters.map((l) => l.x + l.w)) - x, h = Math.max(...letters.map((l) => l.y + l.h)) - y;
+  const { canvas: sheet } = pen;
+  sheet.width = Math.ceil(w);
+  sheet.height = Math.ceil(h);
+  // Taller letters keep their weight: the uprights are inked a little wider to match the crossbars.
+  const heavier = (stretch - 1) * size * 0.014;
+  pen.font = font;
+  letters.forEach((l) => {
+    pen.setTransform(1, 0, 0, stretch, l.x - x, l.baseline - y);
+    [-heavier, 0, heavier].forEach((shift) => pen.fillText(l.text, shift, 0));
+  });
+  const alpha = pen.getImageData(0, 0, sheet.width, sheet.height).data;
+  const at = (px, py) => {
+    const c = Math.floor(px - x), r = Math.floor(py - y);
+    return c < 0 || r < 0 || c >= sheet.width || r >= sheet.height ? 0 : alpha[(r * sheet.width + c) * 4 + 3] / 255;
+  };
+  return { at, letters, rect: { x, y, w, h } };
 }
 
 /**
@@ -377,56 +416,71 @@ function nameMask() {
 function writeName() {
   const mask = nameMask(), rnd2 = random(11);
   const extra = mask.letters.map(() => [rnd2(), rnd2()]);
-  const pick = (distance) => {
-    const pose = nameP(distance, mask.rect), found = [], homes = [];
-    const lineTop = [0, 1].map((line) => Math.min(...mask.letters.filter((l) => l.line === line).map((l) => l.y)));
-    mask.letters.forEach((l, i) => {
+  const lineTop = [0, 1].map((line) => Math.min(...mask.letters.filter((l) => l.line === line).map((l) => l.y)));
+
+  const from = (distance) => {
+    const pose = nameP(distance, mask.rect);
+    let count = 0;
+    const homes = mask.letters.map((l, i) => {
       // Upper line behind, lower line in front; outer letters further back, so nothing hides its neighbour.
-      const off = Math.abs((l.x + l.w / 2) / view.w - 0.5);
+      const middle = l.x + l.w / 2, off = Math.abs(middle / view.w - 0.5);
       const z = (l.line ? -14 : -31) - off * 18 - extra[i][0] * 2.5, depth = pose.z - z;
       const unit = depth * 2 * view.tan / view.h;                     // world size of a page pixel out there
-      const x = pose.x + (((l.x + l.w / 2) / view.w * 2 - 1) - pose.sx) * depth * view.tan * view.w / view.h;
+      const x = pose.x + ((middle / view.w * 2 - 1) - pose.sx) * depth * view.tan * view.w / view.h;
       const top = pose.y + ((1 - lineTop[l.line] / view.h * 2) - pose.sy) * depth * view.tan;
       const b = letterBlock(i, x, z, l.w * unit, top + l.h * unit * (l.line ? 0.05 + 0.10 * extra[i][1] : 0.10 + 0.45 * extra[i][1]));
-      homes.push(b);
-      const pick1 = random(50 + i), mine = new Map();
+
+      // How much ink each window covers. The camera looks straight on, so rows and columns stay straight.
+      const ink = new Float32Array(b.rows * b.cols), half = b.cell[0] * 0.3 / unit;
       for (let r = 0; r < b.rows; r++) {
+        const py = lineTop[l.line] - (b.base + (r + 0.5) * b.cell[1] - top) / unit;
+        if (py < l.y - half || py > l.y + l.h + half) continue;
         for (let c = 0; c < b.cols; c++) {
-          const w = window3d(b, c, r, -1, pick1);
-          const [nx, ny] = project(pose, [w.x, w.y, w.z]);
-          const px = (nx + 1) / 2 * view.w, py = (1 - ny) / 2 * view.h, half = b.cell[0] * 0.3 / unit;
-          if (py < l.y - half || py > l.y + l.h + half) continue;
-          const ink = (mask.at(px, py) * 2 + mask.at(px - half, py - half) + mask.at(px + half, py - half)
+          const px = middle + (c + 0.5 - b.cols / 2) * b.cell[0] / unit;
+          const covered = (mask.at(px, py) * 2 + mask.at(px - half, py - half) + mask.at(px + half, py - half)
             + mask.at(px - half, py + half) + mask.at(px + half, py + half)) / 6;
-          if (ink < 0.42) continue;
-          w.ink = ink + 0.1 * w.seed[3];
-          mine.set(c + ',' + r, w);
+          if (covered >= 0.42) ink[r * b.cols + c] = covered;
         }
       }
       // A window on its own looks like a slip of the pen.
-      mine.forEach((w) => {
-        const beside = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([c, r]) => mine.has((w.col + c) + ',' + (w.row + r))).length;
-        if (beside > 1) found.push(w);
-      });
+      const lit = (c, r) => (c >= 0 && c < b.cols && r >= 0 && r < b.rows && ink[r * b.cols + c] > 0 ? 1 : 0);
+      const windows = [];
+      for (let r = 0; r < b.rows; r++) {
+        for (let c = 0; c < b.cols; c++) {
+          if (lit(c, r) && lit(c + 1, r) + lit(c - 1, r) + lit(c, r + 1) + lit(c, r - 1) > 1) windows.push([c, r, ink[r * b.cols + c]]);
+        }
+      }
+      count += windows.length;
+      return { b, windows };
     });
-    return { pose, found, homes };
+    return { pose, homes, count };
   };
-  let near = 25, far = 900, best = null;
-  for (let i = 0; i < 12; i++) {
-    const middle = Math.sqrt(near * far), result = pick(middle);
-    if (result.found.length >= COMMITS) { best = result; far = middle; } else near = middle;
+
+  // Twice as far is four times the windows, so a few steps find the nearest place with enough.
+  let near = 0, far = Infinity, best = null;
+  for (let i = 0, distance = 120; i < 9 || (!best && i < 40); i++) {
+    const result = from(distance);
+    if (result.count >= COMMITS) { best = result; far = distance; } else near = distance;
+    const guess = distance * Math.sqrt(COMMITS * 1.002 / Math.max(result.count, 20));
+    distance = guess > near && guess < far ? guess : far < Infinity ? (near + far) / 2 : near * 1.02;
   }
-  best = best || pick(far);
-  nameLights.fill(best.found.sort((a, b) => b.ink - a.ink).slice(0, COMMITS));
-  Object.entries(boxes(best.homes)).forEach(([name, [data]]) => {
-    boxGeometry.attributes[name].array.set(data);
-    boxGeometry.attributes[name].needsUpdate = true;
+
+  const found = best.homes.flatMap(({ b, windows }, i) => {
+    const each = random(50 + i);
+    return windows.map(([c, r, ink]) => {
+      const w = window3d(b, c, r, -1, each);
+      w.ink = ink + 0.1 * w.seed[3];
+      return w;
+    });
   });
+  nameLights.fill(found.sort((a, b) => b.ink - a.ink).slice(0, COMMITS));
+  const homes = best.homes.map(({ b }) => b);
+  boxes(homes).forEach(([data], i) => boxShape.update(i + 2, data));
   ROOFS.forEach((letter, i) => {
-    const b = best.homes[letter];
-    pointGeometry.attributes.aAt.array.set([b.x + (i % 2 ? 1 : -1) * b.w * 0.2, b.h + 0.7, b.z - 1.5], (LAMPS.length + i) * 4);
+    const b = homes[letter];
+    pointAt.set([b.x + (i % 2 ? 1 : -1) * b.w * 0.2, b.h + 0.7, b.z - 1.5], (LAMPS.length + i) * 4);
   });
-  pointGeometry.attributes.aAt.needsUpdate = true;
+  pointShape.update(1, pointAt);
   return best.pose;
 }
 function nameP(distance, rect) {
@@ -474,10 +528,8 @@ function plan() {
   view.h = canvas.clientHeight;
   const tall = view.w / view.h < 0.8;
   view.tall = view.w <= 860;
-  camera.fov = tall ? 42 : 34;
-  camera.aspect = view.w / view.h;
-  view.tan = Math.tan(camera.fov * Math.PI / 360);
-  resizeTargets(view.w, view.h);
+  view.tan = Math.tan((tall ? 42 : 34) * Math.PI / 360);
+  resizeTargets();
 
   const vh = view.h, keys = [];
   const key = (y, pose) => keys.push({ y, pose });
@@ -520,7 +572,7 @@ function plan() {
   key(end.to - 2, close({ slide: 0.4 }));
 
   walk = { keys, stops, sky, end, vh };
-  measureLabels();
+  hushedAt = NaN;
 }
 
 function poseAt(y) {
@@ -532,10 +584,19 @@ function poseAt(y) {
   return keys[keys.length - 1].pose;
 }
 
+/** A scroll position as steps along the walk, which mean the same on a page of any size. */
+function placeAt(y) {
+  const { keys } = walk, i = keys.findIndex((k) => y < k.y);
+  return i < 1 ? (i ? keys.length - 1 : 0) : i - 1 + ramp(y, keys[i - 1].y, keys[i].y);
+}
+function scrollOf(place) {
+  const { keys } = walk, i = Math.min(Math.floor(place), keys.length - 2);
+  return mix(keys[i].y, keys[i + 1].y, place - i);
+}
+
 /* ---------- Skyline labels ---------- */
 
 let labelsOn = false;
-function measureLabels() { labels.forEach((l) => { l.width = l.node.offsetWidth; }); }
 function placeLabels(pose, y) {
   const on = y > walk.sky.from - walk.vh * 0.25 && y < walk.sky.to + walk.vh * 0.35;
   if (on !== labelsOn) sections.skyline.classList.toggle('is-lit', labelsOn = on);
@@ -550,25 +611,32 @@ function placeLabels(pose, y) {
 /* ---------- Words ---------- */
 
 const words = Array.from(document.querySelectorAll('.hero-foot p, .skyline ol, .station-text, .race-lane, .race-again, .about, .contact-text'));
-function hush() {
-  const spots = shared.uQuiet.value;
+const nav = document.querySelector('.nav nav');
+let hushedAt = NaN;
+function hush(y) {
+  if (y === hushedAt) return;
+  hushedAt = y;
   let n = 0;
-  for (const node of words) {
-    if (n === spots.length) break;
-    if (node.tagName === 'OL' && !view.tall) continue;
+  const keep = (node) => {
     const r = node.getBoundingClientRect();
-    if (r.bottom < 0 || r.top > view.h) continue;
-    spots[n++].set((r.left + r.width / 2) / view.w * 2 - 1, 1 - (r.top + r.height / 2) / view.h * 2, r.width / view.w, r.height / view.h);
+    if (r.bottom < 0 || r.top > view.h) return;
+    shared.uQuiet.set([(r.left + r.width / 2) / view.w * 2 - 1, 1 - (r.top + r.height / 2) / view.h * 2, r.width / view.w, r.height / view.h], n++ * 4);
+  };
+  for (const node of words) {
+    if (n === QUIET - 1) break;
+    if (node.tagName !== 'OL' || view.tall) keep(node);
   }
-  while (n < spots.length) spots[n++].set(9, 9, 0, 0);
+  keep(nav);
+  while (n < QUIET) shared.uQuiet.set([9, 9, 0, 0], n++ * 4);
 }
 
 /* ---------- Switches: the pointer, and the power cut ---------- */
 
 const pointer = { trail: [] };
+/** Calls back with every lit window and where it is on the page. */
 function eachLit(callback) {
   [nameLights, towerLights].forEach((set) => {
-    if (set === towerLights && film.uResolve.value > 0.02) return;
+    if (set === towerLights && film.uResolve > 0.02) return;
     set.list.forEach((w, i) => {
       if (set.data.light[i * 2] < 0.05 && !set.lit[i]) return;
       const [nx, ny, depth] = project(pose, [w.x, w.y, w.z]);
@@ -616,17 +684,17 @@ if (!still) {
 
 let clock = 0, wokeAt = -1, scrolled = window.scrollY, pose = null, paused = false;
 let race = { stock: 1, spec: 1 };
-window.addEventListener('racetick', (event) => { race = event.detail; });
+window.addEventListener('racetick', ({ detail }) => { race = detail; });
 
 function stage(y, dt) {
   const { sky, stops, end, vh } = walk;
   pose = poseAt(y);
   aim(pose);
-  hush();
+  hush(y);
 
   const handed = ramp(y, vh * 0.1, sky.from - vh * 0.1);
   const out = ramp(y, end.from + (end.to - end.from) * 0.04, end.from + (end.to - end.from) * 0.66);
-  shared.uLamps.value = 1 - smooth(ramp(out, 0.55, 1)) * 0.97;
+  shared.uLamps = 1 - smooth(ramp(out, 0.55, 1)) * 0.97;
 
   let focus = 0, active = null;
   stops.forEach((stop) => {
@@ -634,31 +702,31 @@ function stage(y, dt) {
     if (near > 0) { focus = near; active = stop; }
   });
   const clip = active && footage[active.tower];
-  footage.forEach((f, i) => { if (f && (!clip || i !== active.tower) && !f.video.paused) f.video.pause(); });
-  screens.forEach((mesh) => { if (mesh) mesh.visible = false; });
-  film.uFocus.value = 0.86 * smooth(focus);
-  film.uSettled.value = smooth(ramp(focus, 0.55, 1));
-  film.uTower.value = active ? active.tower : -9;
-  film.uFilmOn.value = 0;
-  film.uResolve.value = 0;
+  pauseFootage(clip);
+  film.uFocus = 0.86 * smooth(focus);
+  film.uSettled = smooth(ramp(focus, 0.55, 1));
+  film.uTower = active ? active.tower : -9;
+  film.uFilmOn = film.uResolve = film.uShow = 0;
+  let newFrame = false;
   if (clip) {
     clip.play();
     if (clip.video.readyState >= 2) {
-      const resolve = Math.min(ramp(y, active.from - vh * 0.02, active.open), 1 - ramp(y, active.to + vh * 0.02, active.to + vh * 0.32));
-      film.uFilm.value = clip.texture;
-      clip.fit(film.uFilmFit.value);
-      film.uFilmOn.value = 1;
-      film.uFilmMix.value = Math.min(ramp(y, active.from - vh * 0.42, active.from - vh * 0.05), 1 - ramp(y, active.to + vh * 0.2, active.to + vh * 0.5));
-      film.uResolve.value = resolve;
-      film.uGain.value = active.tower === 3 ? 0.74 : 1;       // Black Box's footage is a white page
-      film.uShow.value = smooth(ramp(resolve, 0.9, 1));
-      screens[active.tower].visible = film.uShow.value > 0;
+      const { centre, yaw, width, height } = TOWERS[active.tower];
+      newFrame = clip.develop();
+      film.uFilmOn = 1;
+      film.uFilmMix = Math.min(ramp(y, active.from - vh * 0.42, active.from - vh * 0.05), 1 - ramp(y, active.to + vh * 0.2, active.to + vh * 0.5));
+      film.uResolve = Math.min(ramp(y, active.from - vh * 0.02, active.open), 1 - ramp(y, active.to + vh * 0.02, active.to + vh * 0.32));
+      film.uShow = smooth(ramp(film.uResolve, 0.9, 1));
+      film.uScreenAt = [...centre, yaw];
+      film.uScreenSize = [width, height];
     }
   }
-  developPass.uniforms.uGlow.value = 1 - 0.55 * film.uResolve.value;
+  // A clip starts loading once its tower is next, not before.
+  const next = y > vh * 0.5 && stops.find((stop) => stop.from > y && stop.from - y < vh * 2 && footage[stop.tower]);
+  if (next) footage[next.tower].video.preload = 'auto';
 
   const woken = still ? 1 : (clock - wokeAt) / 0.95;
-  const { seed } = towerLights.data, { out: outAt, list } = towerLights;
+  const { out: outAt, list } = towerLights;
   const racing = active && active.tower === 1;
   const moving = [
     flip(nameLights, clock, (i) => threshold[i] >= handed && nameLights.data.seed[i * 4 + 3] < woken, dt),
@@ -671,44 +739,56 @@ function stage(y, dt) {
     }, dt)
   ];
   placeLabels(pose, y);
-  return moving[0] || moving[1] || Boolean(clip) || seed.length === 0;
+  return moving[0] || moving[1] || newFrame;
 }
 
-let before = 0, frameNo = 0, slow = 0, counted = 0;
+let before = 0, frameNo = 0, nextTick = 0;
 function tick(now) {
-  if (paused) return;
-  requestAnimationFrame(tick);
-  const dt = Math.min(0.05, (now - before) / 1000 || 0.016);
-  const real = now - before;
+  nextTick = requestAnimationFrame(tick);
+  const real = now - before, dt = Math.min(0.05, real / 1000 || 0.016);
   before = now;
   clock += dt;
   if (wokeAt < 0) wokeAt = clock + 0.05;
-  const goal = window.scrollY;
+  const goal = window.scrollY, from = scrolled;
   scrolled = Math.abs(goal - scrolled) < 0.3 ? goal : scrolled + (goal - scrolled) * (1 - Math.exp(-dt * 6.5));
   brush(clock);
-  shared.uTime.value = clock;
-  const moving = stage(scrolled, dt) || scrolled !== goal;
-  frameNo++;
+  shared.uTime = clock;
+  const moving = stage(scrolled, dt) || scrolled !== from;
+  if (moving) keepPace(real);
   // Nothing on the move: only TVs and puddles are, and they look right at a lower rate.
-  if (!moving && frameNo % 4) return;
-  draw();
-
-  // Too slow for this machine? Develop fewer pixels rather than drop frames.
-  if (moving && real < 200) {
-    counted++;
-    if (real > 22) slow++;
-    if (counted === 90) {
-      if (slow > 40 && quality > 0.45) {
-        quality *= 0.7;
-        resizeTargets(view.w, view.h);
-      }
-      counted = slow = 0;
-    }
-  }
+  if (moving || blank || ++frameNo % 4 === 0) draw();
 }
+
+// Too slow for this machine? Develop fewer pixels rather than drop frames. If that changes
+// nothing, the limit isn't ours (a phone saving power gives every page 30): put them back.
+const pace = { frames: 0, time: 0, slow: 0, settled: false };
+function keepPace(real) {
+  if (pace.settled || real > 200) return;
+  pace.time += real;
+  if (++pace.frames < 90) return;
+  const average = pace.time / pace.frames;
+  pace.frames = pace.time = 0;
+  if (pace.slow && average > pace.slow * 0.9) {
+    quality /= 0.7;
+    pace.settled = true;
+  } else if (average > 20 && quality > 0.45) {
+    quality *= 0.7;
+    pace.slow = average;
+  } else {
+    pace.slow = 0;
+    return;
+  }
+  resizeTargets();
+}
+
 function run() {
+  cancelAnimationFrame(nextTick);
   before = performance.now();
-  requestAnimationFrame(tick);
+  nextTick = requestAnimationFrame(tick);
+}
+function rest() {
+  cancelAnimationFrame(nextTick);
+  pauseFootage();
 }
 
 /* ---------- Page ---------- */
@@ -724,81 +804,98 @@ function destination(hash) {
 function initPage() {
   document.addEventListener('click', (event) => {
     const link = event.target.closest('a[href^="#"]');
-    const y = link && !event.metaKey && !event.ctrlKey ? destination(link.getAttribute('href')) : null;
+    const y = link && !event.metaKey && !event.ctrlKey && !event.shiftKey ? destination(link.hash) : null;
     if (y === null) return;
     event.preventDefault();
     window.scrollTo({ top: y, behavior: 'smooth' });
+    // The next Tab carries on from there.
+    const target = document.querySelector(link.hash);
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
   });
+  // A link straight to a project opens on its tower, not on the walk up to it.
+  const [visit] = performance.getEntriesByType('navigation'), start = destination(window.location.hash);
+  if (start !== null && visit && visit.type === 'navigate') {
+    window.scrollTo({ top: start, behavior: 'instant' });
+    scrolled = start;
+  }
   // Tabbing into a project brings its tower to rest.
   document.addEventListener('focusin', (event) => {
-    if (!event.target.matches(':focus-visible')) return;
+    if (!event.target.matches('a:focus-visible, button:focus-visible')) return;
     const section = event.target.closest('.station, .contact');
     const y = section && destination('#' + section.id);
     if (y != null && Math.abs(window.scrollY - y) > walk.vh * 0.3) window.scrollTo({ top: y, behavior: 'smooth' });
   });
-  let width = window.innerWidth, height = window.innerHeight, timer = 0;
+  let width = window.innerWidth, height = window.innerHeight, timer = 0, place = null;
   window.addEventListener('resize', () => {
     // A phone's address bar sliding away is not a new layout.
     if (window.innerWidth === width && Math.abs(window.innerHeight - height) < 130) return;
+    if (place === null) place = placeAt(scrolled);
     clearTimeout(timer);
     timer = setTimeout(() => {
       width = window.innerWidth;
       height = window.innerHeight;
       plan();
+      // Turning a phone keeps you at the same tower.
+      scrolled = scrollOf(place);
+      place = null;
+      window.scrollTo({ top: scrolled, behavior: 'instant' });
     }, 160);
   });
   new MutationObserver(() => {
     const open = document.body.classList.contains('detail-open');
     if (open === paused) return;
     paused = open;
-    if (open) footage.forEach((f) => f && f.video.pause());
+    if (open) rest();
     else run();
   }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pauseFootage(); });
+  document.addEventListener('pointerdown', () => footage.forEach((clip) => { if (clip) clip.asked = false; }));
   paused = document.body.classList.contains('detail-open');
   if (!paused) run();
 }
 
 // Reduced motion: two photographs, the name and the last window, in place of the walk.
 function photographs() {
-  [[sections.hero, 0], [sections.contact, walk.end.to]].forEach(([section, y]) => {
+  const photos = [[sections.hero, 0], [sections.contact, walk.end.to]].map(([section, y]) => {
     clock += 10;
     stage(y, 1);
     draw();
-    const image = Object.assign(new Image(), { src: canvas.toDataURL('image/jpeg', 0.92), alt: '', className: 'photograph' });
-    section.prepend(image);
+    const photo = Object.assign(new Image(), { src: canvas.toDataURL('image/jpeg', 0.92), alt: '', className: 'photograph' });
+    section.prepend(photo);
+    return photo;
   });
-  renderer.dispose();
-  renderer.forceContextLoss();
   canvas.remove();
+  const loss = gl.getExtension('WEBGL_lose_context');
+  if (loss) loss.loseContext();
+  // They fit the page they were taken of. In a new shape the plain page takes over.
+  const width = window.innerWidth;
+  window.addEventListener('resize', function reshape() {
+    if (window.innerWidth === width) return;
+    window.removeEventListener('resize', reshape);
+    photos.forEach((photo) => photo.remove());
+    root.classList.remove('has-city', 'is-still');
+  });
 }
 
+/** Done once the city is drawing. main.js shows the plain page if it can't. */
 async function begin() {
   // The windows trace the page's own letters, so they need the real typeface.
   const face = document.fonts.load('900 100px Overpass', 'Manish Modak');
-  const late = await Promise.race([face.then(() => false, () => false), new Promise((done) => { setTimeout(done, 1500, true); })]);
+  const [late] = await Promise.all([
+    Promise.race([face.then(() => false, () => false), new Promise((done) => { setTimeout(done, 1500, true); })]),
+    kit.ready()
+  ]);
+  gl.clearColor(0, 0, 0, 1);
+  gl.depthFunc(gl.LEQUAL);
   root.classList.add('has-city');
   if (still) root.classList.add('is-still');
   plan();
   if (still) photographs();
   else {
     initPage();
-    if (late) face.then(plan, () => {});
+    if (late) face.then(plan, () => {});       // the plain letters stood in until now
   }
   root.classList.remove('waking');
 }
-
-if (renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float')) begin();
-else root.classList.remove('waking');
-// If the browser takes the graphics away, the plain page carries on; if it gives them back, so does the city.
-if (!still) {
-  canvas.addEventListener('webglcontextlost', () => {
-    root.classList.remove('has-city');
-    paused = true;
-  });
-  canvas.addEventListener('webglcontextrestored', () => {
-    root.classList.add('has-city');
-    plan();
-    paused = document.body.classList.contains('detail-open');
-    if (!paused) run();
-  });
-}
+export const started = begin();

@@ -1,8 +1,14 @@
-/** Every shader in the city. Colours are linear light; the last pass turns them into sRGB. */
+/**
+ * Every shader in the city. Colours are linear light; the last pass turns them into sRGB.
+ * What a shape is made of comes first in its inputs, then what differs from copy to copy.
+ */
+
+const CORNER = 'layout(location = 0) in vec2 aCorner;   // -0.5 to 0.5\n';
+const OUT = 'out vec4 colourOut;\n';
 
 // uMirror is 1 for the city and -1 for its reflection, which the street samples.
 const COMMON = /* glsl */`
-  precision highp float;
+  uniform mat4 uCamera, uLens;   // world to camera, camera to screen
   uniform vec3 uEye;
   uniform float uMirror, uFogStart, uFog, uTime, uLamps;
   const vec3 SODIUM = vec3(1.0, 0.5, 0.17);
@@ -14,10 +20,10 @@ const COMMON = /* glsl */`
   // City glow in the haze: a little sodium low down, black above.
   vec3 haze(float up) { return vec3(0.0108, 0.0068, 0.0043) * exp(-max(up, 0.0) * 6.5) * (0.35 + 0.65 * uLamps); }
   // Where the page has words, the city behind them stays dark.
-  uniform vec4 uQuiet[4];
+  uniform vec4 uQuiet[5];
   float quiet(vec2 at) {
     float k = 1.0;
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 5; i++) {
       vec2 d = max(abs(at - uQuiet[i].xy) - uQuiet[i].zw, 0.0);
       k *= smoothstep(0.02, 0.17, length(d));
     }
@@ -29,57 +35,66 @@ const COMMON = /* glsl */`
 const LAMPLIGHT = (count) => /* glsl */`
   uniform vec2 uLampAt[${count}];
   float lamplight(vec3 p) {
+    float reach = smoothstep(34.0, 20.0, p.y);     // high walls never see the lamps
+    if (reach == 0.0) return 0.0;
     float sum = 0.0;
     for (int i = 0; i < ${count}; i++) {
       vec3 d = p - vec3(uLampAt[i].x, 2.7, uLampAt[i].y);
       sum += 1.0 / (1.0 + dot(d, d) * 0.45);
     }
-    return sum * uLamps;
+    return sum * uLamps * reach;
   }
 `;
 
+// Behind everything: drawn at the far end, only where nothing stands.
 export const sky = {
-  vertex: COMMON + /* glsl */`
-    varying vec3 vDir;
+  vertex: CORNER + COMMON + /* glsl */`
+    out vec3 vDir;
     void main() {
-      vDir = position;
-      gl_Position = projectionMatrix * viewMatrix * vec4(position * 900.0 + uEye, 1.0);
+      vec2 at = aCorner * 2.0;
+      // The way the eye looks through this corner; uLens[2] holds the lens shift.
+      vDir = transpose(mat3(uCamera)) * vec3((at + uLens[2].xy) / vec2(uLens[0].x, uLens[1].y), -1.0);
+      gl_Position = vec4(at, 1.0, 1.0);
     }`,
-  fragment: COMMON + /* glsl */`
-    varying vec3 vDir;
-    void main() { gl_FragColor = vec4(haze(abs(normalize(vDir).y) - 0.03), 1.0); }`
+  fragment: OUT + COMMON + /* glsl */`
+    in vec3 vDir;
+    void main() { colourOut = vec4(haze(abs(normalize(vDir).y) - 0.03), 1.0); }`
 };
 
 export const facade = {
   vertex: COMMON + /* glsl */`
-    attribute vec4 aPlace;   // x, z of the front face, yaw, seed
-    attribute vec3 aSize;
-    attribute vec4 aGrid;    // cell width, cell height, columns, rows
-    attribute vec3 aGlass;   // first floor height, window width and height as part of a cell
-    varying vec3 vWorld, vNormal, vLocal;
-    varying vec4 vGrid; varying vec3 vGlass; varying float vSeed;
+    layout(location = 0) in vec3 aCorner;
+    layout(location = 1) in vec3 aNormal;
+    layout(location = 2) in vec4 aPlace;   // x, z of the front face, yaw, seed
+    layout(location = 3) in vec3 aSize;
+    layout(location = 4) in vec4 aGrid;    // cell width, cell height, columns, rows
+    layout(location = 5) in vec3 aGlass;   // first floor height, window width and height as part of a cell
+    out vec3 vWorld, vNormal, vLocal;
+    out vec4 vGrid, vAt; out vec3 vGlass; out float vSeed;
     void main() {
       float c = cos(aPlace.z), s = sin(aPlace.z);
-      vec3 p = vec3(position.x * aSize.x, (position.y + 0.5) * aSize.y, (position.z - 0.5) * aSize.z);
-      vLocal = vec3(abs(normal.x) > 0.5 ? p.z + aSize.z * 0.5 : p.x, p.y, normal.y);
+      vec3 p = vec3(aCorner.x * aSize.x, (aCorner.y + 0.5) * aSize.y, (aCorner.z - 0.5) * aSize.z);
+      vLocal = vec3(abs(aNormal.x) > 0.5 ? p.z + aSize.z * 0.5 : p.x, p.y, aNormal.y);
       vWorld = vec3(aPlace.x + c * p.x + s * p.z, p.y, aPlace.y - s * p.x + c * p.z);
-      vNormal = vec3(c * normal.x + s * normal.z, normal.y, -s * normal.x + c * normal.z);
+      vNormal = vec3(c * aNormal.x + s * aNormal.z, aNormal.y, -s * aNormal.x + c * aNormal.z);
       vGrid = aGrid; vGlass = aGlass; vSeed = aPlace.w;
-      if (abs(normal.x) > 0.5) vGrid.z = floor((aSize.z - 0.6) / aGrid.x);
-      gl_Position = projectionMatrix * viewMatrix * vec4(vWorld.x, vWorld.y * uMirror, vWorld.z, 1.0);
+      if (abs(aNormal.x) > 0.5) vGrid.z = floor((aSize.z - 0.6) / aGrid.x);
+      gl_Position = uLens * uCamera * vec4(vWorld.x, vWorld.y * uMirror, vWorld.z, 1.0);
+      vAt = gl_Position;
     }`,
-  fragment: (lamps) => COMMON + LAMPLIGHT(lamps) + /* glsl */`
-    varying vec3 vWorld, vNormal, vLocal;
-    varying vec4 vGrid; varying vec3 vGlass; varying float vSeed;
+  fragment: (lamps) => OUT + COMMON + LAMPLIGHT(lamps) + /* glsl */`
+    in vec3 vWorld, vNormal, vLocal;
+    in vec4 vGrid, vAt; in vec3 vGlass; in float vSeed;
     void main() {
       vec3 toEye = vec3(uEye.x, uEye.y * uMirror, uEye.z) - vWorld;
       float d = length(toEye); toEye /= d;
       vec3 n = normalize(vNormal);
       // Concrete in the dark: only the haze above and the lamps below touch it.
-      float rough = 0.75 + 0.5 * noise(vLocal.xy * 1.7 + vSeed * 90.0) * noise(vLocal.xy * 9.0);
+      float rough = uMirror < 0.0 ? 0.87 : 0.75 + 0.5 * noise(vLocal.xy * 1.7 + vSeed * 90.0) * noise(vLocal.xy * 9.0);
       vec3 colour = haze(0.1) * (0.06 + 0.22 * max(n.y, 0.0) + 0.05 * vSeed) * rough;
       float streetFacing = 0.35 + 0.65 * max(0.0, n.z);
       vec3 lamp = SODIUM * lamplight(vWorld) * 0.055 * streetFacing * step(n.y, 0.5);
+      if (vGlass.y == 0.0) lamp *= quiet(vAt.xy / vAt.w);   // no lamp post through a word
 
       vec2 g = vec2(vLocal.x / vGrid.x + vGrid.z * 0.5, (vLocal.y - vGlass.x) / vGrid.y);
       vec2 inside = step(vec2(0.0), g) * step(g, vGrid.zw);
@@ -97,23 +112,23 @@ export const facade = {
       float each = hash(floor(g) + vSeed * 57.0);
       vec3 dark = haze(0.05) * (0.05 + 0.45 * each * each + 1.2 * shine) + lamp * 0.12;
       colour = mix(colour, dark, glass);
-      gl_FragColor = vec4(mix(colour, haze(-toEye.y * 0.5), fog(d)), 1.0);
+      colourOut = vec4(mix(colour, haze(-toEye.y * 0.5), fog(d)), 1.0);
     }`
 };
 
 export const windows = {
-  vertex: COMMON + /* glsl */`
-    attribute vec4 aPlace;   // position, yaw
-    attribute vec4 aSize;    // window, cell
-    attribute vec4 aUv;      // cell centre and size on the facade
-    attribute vec4 aSeed;
-    attribute vec2 aLight;   // how lit it is now, which tower
+  vertex: CORNER + COMMON + /* glsl */`
+    layout(location = 1) in vec4 aPlace;   // position, yaw
+    layout(location = 2) in vec4 aSize;    // window, cell
+    layout(location = 3) in vec4 aUv;      // cell centre and size on the facade
+    layout(location = 4) in vec4 aSeed;
+    layout(location = 5) in vec2 aLight;   // how lit it is now, which tower
     uniform sampler2D uFilm;
-    uniform float uFilmOn, uTower, uFilmMix, uResolve, uGain, uFocus, uSettled;
+    uniform float uFilmOn, uTower, uFilmMix, uResolve, uFocus, uSettled;
     uniform vec4 uFilmFit; uniform vec3 uLastAt;
-    varying vec2 vQ, vFilmUv; varying vec4 vSeed, vSize; varying vec3 vRay, vMean;
-    varying float vLevel, vMix, vOpen, vDist, vHere, vLast, vName;
-    vec3 film(vec2 uv) { return pow(texture2D(uFilm, uv * uFilmFit.xy + uFilmFit.zw).rgb, vec3(2.2)); }
+    out vec2 vQ, vFilmUv; out vec4 vSeed, vSize; out vec3 vRay, vMean;
+    out float vLevel, vMix, vOpen, vDist, vHere, vLast, vName;
+    vec3 film(vec2 uv) { return pow(texture(uFilm, uv * uFilmFit.xy + uFilmFit.zw).rgb, vec3(2.2)); }
     void main() {
       float here = uFilmOn * step(abs(aLight.y - uTower), 0.5);
       vHere = step(abs(aLight.y - uTower), 0.5);
@@ -122,11 +137,11 @@ export const windows = {
       vOpen = open;
       vName = step(aLight.y, -0.5);
       vec2 size = mix(aSize.xy, aSize.zw * 1.01, open);
-      vec2 q = position.xy * size;
+      vec2 q = aCorner * size;
       float c = cos(aPlace.w), s = sin(aPlace.w);
       vec3 world = aPlace.xyz + vec3(c * q.x, q.y, -s * q.x) + vec3(s, 0.0, c) * 0.03;
-      vQ = position.xy + 0.5;
-      vFilmUv = aUv.xy + position.xy * size / aSize.zw * aUv.zw;
+      vQ = aCorner + 0.5;
+      vFilmUv = aUv.xy + aCorner * size / aSize.zw * aUv.zw;
       vSeed = aSeed; vSize = vec4(size, aSize.zw);
       vec3 ray = world - vec3(uEye.x, uEye.y * uMirror, uEye.z);
       vDist = length(ray);
@@ -137,17 +152,18 @@ export const windows = {
         vMean /= 9.0;
       }
       vLevel = aLight.x * mix(1.0, vHere, uFocus);
-      gl_Position = projectionMatrix * viewMatrix * vec4(world.x, world.y * uMirror, world.z, 1.0);
-      vLevel *= max(quiet(gl_Position.xy / gl_Position.w), vHere * uSettled);
+      gl_Position = uLens * uCamera * vec4(world.x, world.y * uMirror, world.z, 1.0);
       vLast = 1.0 - step(0.01, distance(aPlace.xyz, uLastAt));
+      // Not the tower on show, nor the last window once the street is dark.
+      vLevel *= max(quiet(gl_Position.xy / gl_Position.w), max(vHere * uSettled, vLast * (1.0 - uLamps)));
       if (vLevel < 0.002) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     }`,
-  fragment: COMMON + /* glsl */`
+  fragment: OUT + COMMON + /* glsl */`
     uniform sampler2D uFilm;
-    uniform float uResolve, uGain;
+    uniform float uResolve;
     uniform vec4 uFilmFit;
-    varying vec2 vQ, vFilmUv; varying vec4 vSeed, vSize; varying vec3 vRay, vMean;
-    varying float vLevel, vMix, vOpen, vDist, vHere, vLast, vName;
+    in vec2 vQ, vFilmUv; in vec4 vSeed, vSize; in vec3 vRay, vMean;
+    in float vLevel, vMix, vOpen, vDist, vHere, vLast, vName;
 
     // The bulbs of a real street: tungsten, sodium, warm and cool white, and the odd TV.
     vec3 bulb(float k) {
@@ -292,67 +308,70 @@ export const windows = {
       colour *= mix(power * 1.7, mix(1.9, 1.0, detail), vLast);
 
       if (vMix > 0.0) {
-        vec3 sharp = pow(texture2D(uFilm, vFilmUv * uFilmFit.xy + uFilmFit.zw).rgb, vec3(2.2));
+        vec3 sharp = pow(texture(uFilm, vFilmUv * uFilmFit.xy + uFilmFit.zw).rgb, vec3(2.2));
         // As pixels the footage is a little brighter than life, so a dark frame still reads as windows.
-        vec3 pixel = vMean * 1.35 * uGain * uGain * mix(vec3(1.0), light * 1.15, 0.45) + light * 0.008;
-        colour = mix(colour, mix(pixel, sharp * uGain, vOpen), vMix);
+        vec3 pixel = vMean * 1.35 * mix(vec3(1.0), light * 1.15, 0.45) + light * 0.008;
+        colour = mix(colour, mix(pixel, sharp, vOpen), vMix);
       }
       colour *= vLevel;
       colour = mix(colour, haze(0.0), fog(vDist) * 0.55 * (1.0 - vMix));
-      gl_FragColor = vec4(colour, 1.0);
+      colourOut = vec4(colour, 1.0);
     }`
 };
 
 // The finished picture, once every window has opened.
 export const screen = {
-  vertex: COMMON + /* glsl */`
-    varying vec2 vUv;
+  vertex: CORNER + COMMON + /* glsl */`
+    uniform vec4 uScreenAt; uniform vec2 uScreenSize;   // middle and yaw; width and height
+    out vec2 vUv;
     void main() {
-      vUv = uv;
-      vec4 world = modelMatrix * vec4(position, 1.0);
-      world.y *= uMirror;
-      gl_Position = projectionMatrix * viewMatrix * world;
+      vUv = aCorner + 0.5;
+      vec2 q = aCorner * uScreenSize;
+      float c = cos(uScreenAt.w), s = sin(uScreenAt.w);
+      vec3 world = uScreenAt.xyz + vec3(c * q.x, q.y, -s * q.x) + vec3(s, 0.0, c) * 0.06;
+      gl_Position = uLens * uCamera * vec4(world.x, world.y * uMirror, world.z, 1.0);
     }`,
-  fragment: /* glsl */`
-    precision highp float;
-    uniform sampler2D uFilm; uniform vec4 uFilmFit; uniform float uShow, uGain;
-    varying vec2 vUv;
-    void main() { gl_FragColor = vec4(pow(texture2D(uFilm, vUv * uFilmFit.xy + uFilmFit.zw).rgb, vec3(2.2)) * uGain, uShow); }`
+  fragment: OUT + /* glsl */`
+    uniform sampler2D uFilm; uniform vec4 uFilmFit; uniform float uShow;
+    in vec2 vUv;
+    void main() { colourOut = vec4(pow(texture(uFilm, vUv * uFilmFit.xy + uFilmFit.zw).rgb, vec3(2.2)), uShow); }`
 };
 
 // Points of light in the air: sodium street lamps, and red beacons that breathe on tall roofs.
-export const lamp = {
-  vertex: COMMON + /* glsl */`
-    attribute vec4 aAt;      // position, 0 for a lamp or 1 for a beacon
-    varying vec2 vQ; varying vec3 vColour; varying float vRed;
+export const points = {
+  vertex: CORNER + COMMON + /* glsl */`
+    layout(location = 1) in vec4 aAt;      // position, 0 for a lamp or 1 for a beacon
+    out vec2 vQ; out vec3 vColour; out float vRed;
     void main() {
-      vQ = position.xy * 2.0; vRed = aAt.w;
-      vec4 p = viewMatrix * vec4(aAt.x, aAt.y * uMirror, aAt.z, 1.0), at = projectionMatrix * p;
+      vQ = aCorner * 2.0; vRed = aAt.w;
+      vec4 p = uCamera * vec4(aAt.x, aAt.y * uMirror, aAt.z, 1.0), at = uLens * p;
       float on = at.w > 0.0 ? quiet(at.xy / at.w) : 0.0;
       float pulse = 0.25 + 0.75 * smoothstep(0.1, 0.9, 0.5 + 0.5 * sin(uTime * 1.9 + aAt.x));
       vColour = mix(SODIUM * uLamps, vec3(1.0, 0.055, 0.02) * pulse * (0.15 + 0.85 * uLamps), aAt.w) * on;
       vColour *= 1.0 - fog(length(aAt.xyz - uEye)) * 0.6 * (1.0 - aAt.w);
-      p.xy += position.xy * mix(3.4, max(2.2, -p.z * 0.022), aAt.w);
-      gl_Position = projectionMatrix * p;
+      p.xy += aCorner * mix(3.4, max(2.2, -p.z * 0.022), aAt.w);
+      gl_Position = uLens * p;
     }`,
-  fragment: /* glsl */`
-    precision highp float;
-    varying vec2 vQ; varying vec3 vColour; varying float vRed;
+  fragment: OUT + /* glsl */`
+    in vec2 vQ; in vec3 vColour; in float vRed;
     void main() {
       float r = length(vQ);
       float core = mix(smoothstep(0.055, 0.03, length(vQ * vec2(1.0, 1.9))), smoothstep(0.16, 0.08, r) * 0.45, vRed);
       float glow = 0.012 / (r * r + 0.02) * smoothstep(1.0, 0.1, r);
-      gl_FragColor = vec4(vColour * (core * 3.0 + glow * 0.42), 1.0);
+      colourOut = vec4(vColour * (core * 3.0 + glow * 0.42), 1.0);
     }`
 };
 
 export const street = {
-  vertex: COMMON + /* glsl */`
-    varying vec3 vWorld;
-    void main() { vWorld = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
-  fragment: (lamps) => COMMON + LAMPLIGHT(lamps) + /* glsl */`
+  vertex: CORNER + COMMON + /* glsl */`
+    out vec3 vWorld;
+    void main() {
+      vWorld = vec3(aCorner.x, 0.0, aCorner.y) * 1600.0;
+      gl_Position = uLens * uCamera * vec4(vWorld, 1.0);
+    }`,
+  fragment: (lamps) => OUT + COMMON + LAMPLIGHT(lamps) + /* glsl */`
     uniform sampler2D uReflection, uStreaks; uniform vec2 uPixels;
-    varying vec3 vWorld;
+    in vec3 vWorld;
     void main() {
       vec2 uv = gl_FragCoord.xy / uPixels;
       vec3 toEye = uEye - vWorld; float d = length(toEye); toEye /= d;
@@ -364,44 +383,42 @@ export const street = {
       vec2 ripple = vec2(noise(p * vec2(9.0, 5.0)), noise(p * vec2(9.0, 5.0) + 40.0 + uTime * 0.25)) - 0.5;
       ripple *= vec2(0.0035, 0.020) * mix(1.0, 0.25, puddle) * near;
       vec2 at = clamp(uv + ripple, 0.002, 0.998);
-      vec3 seen = mix(texture2D(uStreaks, at).rgb, texture2D(uReflection, at).rgb, puddle * 0.85);
+      vec3 seen = mix(texture(uStreaks, at).rgb, texture(uReflection, at).rgb, puddle * 0.85);
       float graze = pow(1.0 - max(toEye.y, 0.0), 4.0);
       vec3 colour = seen * mix(0.04, 0.62, graze) * mix(0.40, 0.95, puddle);
       colour += SODIUM * lamplight(vec3(p.x, 0.0, p.y)) * 0.030 * (0.45 + grain) * (1.0 - 0.6 * puddle);
       colour *= mix(0.03, 1.0, quiet(uv * 2.0 - 1.0));
-      gl_FragColor = vec4(mix(colour, haze(0.0), fog(d) * 0.8), 1.0);
+      colourOut = vec4(mix(colour, haze(0.0), fog(d) * 0.8), 1.0);
     }`
 };
 
-const FULL = /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+const FULL = CORNER + /* glsl */`out vec2 vUv; void main() { vUv = aCorner + 0.5; gl_Position = vec4(aCorner * 2.0, 0.0, 1.0); }`;
 
 export const blur = {
   vertex: FULL,
-  fragment: /* glsl */`
-    precision highp float;
-    uniform sampler2D uFrom; uniform vec2 uStep; varying vec2 vUv;
+  fragment: OUT + /* glsl */`
+    uniform sampler2D uFrom; uniform vec2 uStep; in vec2 vUv;
     void main() {
-      vec3 c = min(texture2D(uFrom, vUv).rgb, 4.0) * 0.227;
-      c += min(texture2D(uFrom, vUv + uStep * 1.385).rgb, 4.0) * 0.316 + min(texture2D(uFrom, vUv - uStep * 1.385).rgb, 4.0) * 0.316;
-      c += min(texture2D(uFrom, vUv + uStep * 3.231).rgb, 4.0) * 0.0705 + min(texture2D(uFrom, vUv - uStep * 3.231).rgb, 4.0) * 0.0705;
-      gl_FragColor = vec4(c, 1.0);
+      vec3 c = min(texture(uFrom, vUv).rgb, 4.0) * 0.227;
+      c += min(texture(uFrom, vUv + uStep * 1.385).rgb, 4.0) * 0.316 + min(texture(uFrom, vUv - uStep * 1.385).rgb, 4.0) * 0.316;
+      c += min(texture(uFrom, vUv + uStep * 3.231).rgb, 4.0) * 0.0705 + min(texture(uFrom, vUv - uStep * 3.231).rgb, 4.0) * 0.0705;
+      colourOut = vec4(c, 1.0);
     }`
 };
 
 export const develop = {
   vertex: FULL,
-  fragment: /* glsl */`
-    precision highp float;
-    uniform sampler2D uScene, uNear, uWide; uniform float uGlow, uGrain; varying vec2 vUv;
+  fragment: OUT + /* glsl */`
+    uniform sampler2D uScene, uNear, uWide; uniform float uGlow, uGrain; in vec2 vUv;
     float hash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
     void main() {
-      vec3 c = texture2D(uScene, vUv).rgb;
-      c += (texture2D(uNear, vUv).rgb * 0.22 + texture2D(uWide, vUv).rgb * 0.27) * uGlow;
+      vec3 c = texture(uScene, vUv).rgb;
+      c += (texture(uNear, vUv).rgb * 0.22 + texture(uWide, vUv).rgb * 0.27) * uGlow;
       // Straight up to a bright grey, then a soft shoulder, so footage keeps its own colours.
       c = mix(c, 0.72 + 0.28 * (1.0 - exp(-(c - 0.72) / 0.28)), step(0.72, c));
       c = mix(c * 12.92, 1.055 * pow(max(c, 0.0), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
       // Film grain, which also keeps the dark gradients from banding.
       float g = hash(vec3(gl_FragCoord.xy, uGrain)) + hash(vec3(gl_FragCoord.yx + 71.0, uGrain)) - 1.0;
-      gl_FragColor = vec4(c + g * (0.011 + 0.014 * c), 1.0);
+      colourOut = vec4(c + g * (0.011 + 0.014 * c), 1.0);
     }`
 };

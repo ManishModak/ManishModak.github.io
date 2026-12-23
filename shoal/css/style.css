@@ -210,6 +210,11 @@ video {
   line-height: 1.35;
 }
 
+/* Safari's `pretty` breaks this two-line text into three. */
+.hero-foot p {
+  text-wrap: wrap;
+}
+
 /* ---------- Projects ---------- */
 .station {
   min-height: 100vh;

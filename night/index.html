@@ -22,10 +22,10 @@
   <link rel="stylesheet" href="../css/case-study.css">
   <link rel="stylesheet" href="css/detail.css">
 
-  <script type="importmap">
-    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }
-  </script>
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
+  <link rel="modulepreload" href="js/night/city.js">
+  <link rel="modulepreload" href="js/night/gl.js">
+  <link rel="modulepreload" href="js/night/plan.js">
+  <link rel="modulepreload" href="js/night/shaders.js">
   <script>
     // Hold the plain name back for a moment while the windows get ready to spell it.
     document.documentElement.classList.add('waking');
@@ -84,7 +84,7 @@
           <div class="hold">
             <div class="stage">
               <div class="facade" data-detail-open="ourora-connect" style="--ar: 9 / 16">
-                <video data-inview-play src="../images/ourora/film-loop-countdown.mp4" muted loop playsinline preload="metadata" aria-label="Ourora Connect: chat, shared photos, countdowns and nudges"></video>
+                <video src="../images/ourora/film-loop-countdown.mp4" muted loop playsinline preload="none" aria-label="Ourora Connect: chat, shared photos, countdowns and nudges"></video>
               </div>
             </div>
             <div class="station-text">
@@ -130,7 +130,7 @@
           <div class="hold">
             <div class="stage">
               <div class="facade" data-detail-open="parallax-connect" style="--ar: 320 / 730">
-                <video data-inview-play src="../images/parallax-connect/chat-loop.mp4" muted loop playsinline preload="metadata" aria-label="Asking a local model a question that needs a web search"></video>
+                <video src="../images/parallax-connect/chat-loop.mp4" muted loop playsinline preload="none" aria-label="Asking a local model a question that needs a web search"></video>
               </div>
             </div>
             <div class="station-text">
@@ -148,7 +148,7 @@
           <div class="hold">
             <div class="stage">
               <div class="facade" data-detail-open="black-box" style="--ar: 16 / 9">
-                <video data-inview-play src="../images/blackbox/unroll.mp4" poster="../images/blackbox/unroll-poster.jpg" muted loop playsinline preload="metadata" aria-label="Crack reports on a 3D 737 unrolling into a flat map"></video>
+                <video src="../images/blackbox/unroll-dark.mp4" data-hold="2.5" muted loop playsinline preload="none" aria-label="Crack reports on a 3D 737 unrolling into a flat map"></video>
               </div>
             </div>
             <div class="station-text">
@@ -166,7 +166,7 @@
           <div class="hold">
             <div class="stage">
               <div class="facade" data-detail-open="pcbuildsage" style="--ar: 476 / 800">
-                <video data-inview-play src="../images/pcbuildsage/builds.mp4" muted loop playsinline preload="metadata" aria-label="Two example builds with prices, shops and the checks they passed"></video>
+                <video src="../images/pcbuildsage/builds.mp4" muted loop playsinline preload="none" aria-label="Two example builds with prices, shops and the checks they passed"></video>
               </div>
             </div>
             <div class="station-text">
@@ -185,7 +185,7 @@
           <div class="hold">
             <div class="stage">
               <div class="facade" data-detail-open="necro-pet" style="--ar: 1">
-                <video data-inview-play src="../images/necro-pet/ghost.mp4" muted loop playsinline preload="metadata" aria-label="The pet as a pixel ghost"></video>
+                <video src="../images/necro-pet/ghost.mp4" muted loop playsinline preload="none" aria-label="The pet as a pixel ghost"></video>
               </div>
             </div>
             <div class="station-text">
@@ -204,6 +204,8 @@
         <div class="about-lead">
           <h2>I learn by building</h2>
           <p>Mostly in Flutter. Also TypeScript, Next.js, Node.js, Python, C++ and LLM tool calling. One silver and three bronze <a href="#detail/kaggle" data-detail-open="kaggle">Kaggle medals</a> on the side.</p>
+          <!-- The same medals, as street lamps. -->
+          <div class="medals" data-detail-open="kaggle" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
         </div>
         <ol class="roles">
           <li><span>2026 to now</span><strong>Founding Engineer</strong><a href="https://ourora.in" target="_blank" rel="noopener">Ourora Expressions</a></li>
@@ -214,7 +216,7 @@
         <p class="also">Also built:
           <a href="https://youtu.be/GLRwsT3wRa4" target="_blank" rel="noopener">Gestalt</a>, a design memory for AI-made UI.
           <a href="https://youtu.be/K6ifq7mveio" target="_blank" rel="noopener">UpcycleAI</a>, DIY projects from your recycling.
-          <a href="https://github.com/ManishModak/mt7902_driver" target="_blank" rel="noopener">A Linux driver</a> for my own WiFi card.
+          <a href="https://github.com/ManishModak/mt7902_driver" target="_blank" rel="noopener">A&nbsp;Linux&nbsp;driver</a> for my own WiFi card.
         </p>
       </section>
 
